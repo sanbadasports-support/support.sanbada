@@ -127,6 +127,10 @@ export default {
         const cur = await callMake(env.HOOK_LOOKUP, { ...base, a: "staff_list" });
         const list = (cur && cur.items) || [];
         if (list.some((it) => digits(cv(it, "p")) === ph)) return json({ ok: false, error: "이미 등록된 번호예요." });
+        // 한 번호는 한 매장 직원으로만: 다른 매장에 남아 있으면 등록 거절(이전 매장이 지우거나 본사가 먼데이에서 삭제)
+        const dup = await callMake(env.HOOK_LOOKUP, { a: "dealer", k: env.SUBMIT_KEY || "", p1: ph, p2: "~", p3: "~", h: "~" });
+        if (!dup || !dup.ok) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 502);
+        if ((dup.staff || []).length) return json({ ok: false, error: "다른 매장 직원으로 등록된 번호예요. 이전 매장에서 삭제하거나 본사(02-555-5199)에 삭제를 요청해 주세요." });
         if (list.length >= 30) return json({ ok: false, error: "직원은 매장당 30명까지 등록할 수 있어요." });
         const r = await callMake(env.HOOK_LOOKUP, { ...base, a: "staff_add", name, ph, by: ses.t || "" });
         return r && r.ok ? json({ ok: true }) : json({ ok: false, error: "등록하지 못했어요. 잠시 뒤 다시 해 주세요." }, 502);
