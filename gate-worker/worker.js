@@ -151,7 +151,8 @@ export default {
     if (path === "/submit") {
       if (!(await limit(env.RL_SUBMIT, "d:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
       if (form.get("hp")) return json({ ok: true, no: "" }); // 자동 프로그램이 숨은 칸을 채운 경우: 조용히 버림
-      ["tok", "ts", "k", "name"].forEach((f) => form.delete(f));
+      ["tok", "ts", "k", "name", "sp"].forEach((f) => form.delete(f));
+      form.set("sp", isMobile(digits(ses.t)) ? digits(ses.t) : ""); // 접수자(로그인한 휴대폰) → 접수확인 알림톡
       form.set("who", "dealer"); form.set("dealer", ses.i); form.set("dealer_name", ses.n);
       if (ses.r === "s" && !(form.get("staff") || "").trim()) form.set("staff", ses.s || "");
       form.set("k", env.SUBMIT_KEY || "");
