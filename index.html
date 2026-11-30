@@ -158,10 +158,15 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:13px;color:
 @media (max-width:560px){.review{grid-template-columns:1fr}.review dt{margin-top:6px}.card{padding:18px}.top .wrap{gap:10px}.logo span{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .mebar{background:var(--soft);font-size:13px;color:var(--muted)}
-.mebar .wrap{padding-top:7px;padding-bottom:7px}
+.mebar .wrap{padding-top:7px;padding-bottom:7px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.mebar a{color:var(--accent,inherit);font-weight:600}
 .mebar b{color:var(--ink);font-weight:600}
 @media (max-width:480px){nav.main a[data-nav="home"]{display:none}}
 .mine{display:flex;flex-direction:column}
+.mfilter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.mfilter select,.mfilter input{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.mfilter input{flex:1;min-width:160px}
+.staff-row{grid-template-columns:1fr auto auto}
 .mine-row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;padding:12px 2px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .mine-row:first-child{border-top:0}
 .mine-row:hover .m-what{text-decoration:underline}
@@ -367,13 +372,13 @@ let HID="";try{const u=new URL(location.href);HID=(u.searchParams.get("hid")||""
 function setMe(tok,d){LS.set("sbs_tok",tok);LS.set("sbs_me",d?JSON.stringify(d):"");ME=d;acct()}
 function acct(){const a=document.getElementById("acct"),m=document.getElementById("mebar");
   if(a){if(ME){a.textContent="로그아웃";a.href="#logout"}else{a.textContent="로그인";a.href="#login"}}
-  if(m){m.hidden=!ME;m.innerHTML=ME?`<div class="wrap"><b>${esc(ME.name)}</b> 대리점으로 로그인됨</div>`:""}}
+  if(m){m.hidden=!ME;m.innerHTML=ME?`<div class="wrap"><span><b>${esc(ME.name)}</b> ${ME.role==="staff"?`· ${esc(ME.staff)} (직원)`:"· 사장님"}</span>${ME.role==="staff"?"":`<a href="#staff">우리 매장 직원 관리</a>`}</div>`:""}}
 function needLogin(r){if(r&&r.login){setMe("",null);location.hash="login-"+(route.last||"home");return true}return false}
 
 /* ---------- 접수 ---------- */
 const STEP_NAMES=["접수 구분","제품과 증상","사진","연락처와 동의","확인"];
 let F,step,sending=false;
-function resetForm(bid){F={who:"dealer",kind:"",brand:bid||"",model:"",serial:"",product:"",serialByPhoto:false,buy:"",cat:"",symptom:"",photos:{},name:"",dealer:ME?ME.id:"",dealerName:ME?ME.name:"",staff:"",cname:"",phone:"",email:"",agree:false};step=0}
+function resetForm(bid){F={who:"dealer",kind:"",brand:bid||"",model:"",serial:"",product:"",serialByPhoto:false,buy:"",cat:"",symptom:"",photos:{},name:"",dealer:ME?ME.id:"",dealerName:ME?ME.name:"",staff:ME&&ME.staff?ME.staff:"",cname:"",phone:"",email:"",agree:false};step=0}
 resetForm();
 const PHOTO_SLOTS=[["whole","제품 전체"],["serial","시리얼 번호"],["issue","문제 부위 1"],["issue2","문제 부위 2"],["issue3","문제 부위 3"],["receipt","구매 영수증"]];
 function needPhotos(){const n=[];if(F.kind==="warranty")n.push("whole","serial","issue","receipt");else if(F.serialByPhoto)n.push("serial");return n}
@@ -583,7 +588,11 @@ function track(pre){
     <form class="card" id="tf" novalidate><h2>진행 조회</h2><p class="sub"><b>${esc(ME.name)}</b>에서 접수한 건만 보여요. 접수번호로 찾거나 아래 목록에서 골라 주세요.</p>
       <div class="field"><label for="t-no">접수번호</label><input id="t-no" class="mono" type="text" placeholder="예: 261125-07" value="${esc(pre||"")}"></div>
       <button class="btn" type="submit" id="tgo">조회</button><div class="err" id="terr" role="alert"></div><div id="tres"></div></form>
-    <section class="card" style="margin-top:18px"><h2 style="font-size:20px">우리 매장 접수 목록</h2><p class="sub">최근 30건</p><div id="mine"><p class="hint">불러오는 중…</p></div></section></div>`;
+    <section class="card" style="margin-top:18px"><h2 style="font-size:20px">우리 매장 접수 목록</h2><p class="sub" id="mcount">불러오는 중…</p>
+      <div class="mfilter"><div class="chips" style="margin:0" id="mst">${[["all","전체"],["open","진행 중"],["done","완료"]].map(([k,t])=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${k==="all"}">${t}</button>`).join("")}</div>
+        <select id="mper" aria-label="기간"><option value="0">전체 기간</option><option value="90">최근 3개월</option><option value="365">최근 1년</option></select>
+        <input id="mq" type="search" placeholder="접수번호·브랜드·모델 검색"></div>
+      <div id="mine"><p class="hint">불러오는 중…</p></div></section></div>`;
   const run=async no=>{
     if(!/^\d{6}-\d{2,3}$/.test(no)){$("#terr").textContent="접수번호를 확인해 주세요. (예: 261125-07)";return}
     $("#terr").textContent="";$("#tgo").disabled=true;$("#tres").innerHTML=`<p class="hint" style="margin-top:18px">조회하는 중…</p>`;
@@ -599,11 +608,50 @@ function track(pre){
   (async()=>{let r;try{r=await post(CONFIG.GATE+"/lookup",{a:"mine",tok:TOK()})}catch(x){r=null}
     const box=$("#mine");if(!box)return;
     if(needLogin(r))return;
-    if(!r||!r.ok){box.innerHTML=`<p class="hint">목록을 불러오지 못했어요. 새로고침해 주세요.</p>`;return}
-    const items=r.items||[];
-    if(!items.length){box.innerHTML=`<p class="hint">아직 접수한 건이 없어요. <a href="#apply">A/S 접수하기</a></p>`;return}
-    box.innerHTML=`<div class="mine">${items.map(it=>{const c=colsOf(it.pub);return `<a class="mine-row" href="#track-${esc(c.text_mm8vs51m)}"><span class="mono">${esc(c.text_mm8vs51m||"-")}</span><span class="m-what">${esc([c.single_selectp2osudo,c.short_textclnyzks0].filter(Boolean).join(" · ")||"-")}</span><span class="m-st">${esc(c.color_mm8m713b||"신규접수")}</span><small class="hint">${fmtD(it.created_at)}</small></a>`}).join("")}</div>`;
+    if(!r||!r.ok){$("#mcount").textContent="";box.innerHTML=`<p class="hint">목록을 불러오지 못했어요. 새로고침해 주세요.</p>`;return}
+    const all=(r.items||[]).map(it=>({c:colsOf(it.pub),at:it.created_at}));
+    if(!all.length){$("#mcount").textContent="";box.innerHTML=`<p class="hint">아직 접수한 건이 없어요. <a href="#apply">A/S 접수하기</a></p>`;return}
+    const DONE=TRACK_STEPS[4].s.concat(["보류·취소"]);
+    let fs="all";
+    const draw=()=>{const days=+$("#mper").value,q=$("#mq").value.trim().toLowerCase(),now=Date.now();
+      const list=all.filter(x=>{const st=x.c.color_mm8m713b||"신규접수",d=DONE.includes(st);
+        if(fs==="open"&&d||fs==="done"&&!d)return false;
+        if(days&&now-new Date(x.at).getTime()>days*864e5)return false;
+        if(q&&!([x.c.text_mm8vs51m,x.c.single_selectp2osudo,x.c.short_textclnyzks0].join(" ").toLowerCase().includes(q)))return false;return true});
+      $("#mcount").textContent=`전체 ${all.length}건 중 ${list.length}건`;
+      box.innerHTML=list.length?`<div class="mine">${list.map(({c,at})=>`<a class="mine-row" href="#track-${esc(c.text_mm8vs51m)}"><span class="mono">${esc(c.text_mm8vs51m||"-")}</span><span class="m-what">${esc([c.single_selectp2osudo,c.short_textclnyzks0].filter(Boolean).join(" · ")||"-")}</span><span class="m-st">${esc(c.color_mm8m713b||"신규접수")}</span><small class="hint">${fmtD(at)}${c.single_selectqvr8lbz?" · "+esc(c.single_selectqvr8lbz):""}</small></a>`).join("")}</div>`:`<p class="hint">조건에 맞는 접수 건이 없어요.</p>`};
+    $("#mst").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{fs=b.dataset.st;$("#mst").querySelectorAll("[data-st]").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()});
+    $("#mper").onchange=draw;$("#mq").oninput=draw;draw();
   })();
+}
+
+/* ---------- 우리 매장 직원 (사장님만) ---------- */
+function staffPage(){
+  if(ME.role==="staff"){app.innerHTML=`<div class="wrap narrow"><div class="card"><h2>우리 매장 직원</h2><p class="sub">직원 관리는 사장님(대리점에 등록된 번호)만 할 수 있어요.</p></div></div>`;return}
+  app.innerHTML=`<div class="wrap narrow"><div class="crumb"><a href="#home">지원 홈</a> › 우리 매장 직원</div>
+    <form class="card" id="sf" novalidate><h2>우리 매장 직원</h2><p class="sub">여기 등록한 직원은 자기 휴대폰으로 인증하고 <b>${esc(ME.name)}</b>으로 로그인해요. 접수할 때 매장 담당자에 이름이 자동으로 들어가요. 퇴사하면 삭제해 주세요. 삭제하면 바로 로그인이 풀려요.</p>
+      <div id="slist"><p class="hint">불러오는 중…</p></div>
+      <h3 style="margin:22px 0 4px;font-size:17px">직원 추가</h3>
+      <div class="field"><label for="s-name">이름</label><input id="s-name" type="text" maxlength="30" autocomplete="off"></div>
+      <div class="field"><label for="s-ph">휴대폰</label><input id="s-ph" type="tel" inputmode="numeric" placeholder="010-0000-0000" autocomplete="off"></div>
+      <button class="btn" type="submit" id="sgo">추가</button><div class="err" id="serr" role="alert"></div></form></div>`;
+  const load=async()=>{let r;try{r=await post(CONFIG.GATE+"/staff/list",{tok:TOK()})}catch(x){r=null}
+    const box=$("#slist");if(!box)return;if(needLogin(r))return;
+    if(!r||!r.ok){box.innerHTML=`<p class="err">${esc((r&&r.error)||"목록을 불러오지 못했어요.")}</p>`;return}
+    const items=r.items||[];
+    box.innerHTML=items.length?`<div class="mine">${items.map(it=>`<div class="mine-row staff-row"><b>${esc(it.name)}</b><span class="mono hint">${esc(it.ph)}</span><button type="button" class="btn small ghost" data-del="${esc(it.id)}">삭제</button></div>`).join("")}</div>`:`<p class="hint">아직 등록한 직원이 없어요.</p>`;
+    box.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+      if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="정말 삭제";return}
+      b.disabled=true;let r2;try{r2=await post(CONFIG.GATE+"/staff/del",{tok:TOK(),id:b.dataset.del})}catch(x){r2=null}
+      if(r2&&r2.ok)load();else{b.disabled=false;$("#serr").textContent=(r2&&r2.error)||"삭제하지 못했어요."}})};
+  $("#sf").onsubmit=async e=>{e.preventDefault();const name=$("#s-name").value.trim(),ph=digits($("#s-ph").value);
+    if(!name){$("#serr").textContent="이름을 넣어 주세요.";return}
+    if(!/^01\d{8,9}$/.test(ph)){$("#serr").textContent="010으로 시작하는 휴대폰 번호를 넣어 주세요.";return}
+    $("#serr").textContent="";$("#sgo").disabled=true;
+    let r;try{r=await post(CONFIG.GATE+"/staff/add",{tok:TOK(),name,ph})}catch(x){r=null}
+    $("#sgo").disabled=false;if(needLogin(r))return;
+    if(r&&r.ok){$("#s-name").value="";$("#s-ph").value="";load()}else $("#serr").textContent=(r&&r.error)||"추가하지 못했어요."};
+  load();
 }
 
 /* ---------- 로그인 화면 ---------- */
@@ -659,7 +707,8 @@ function route(){
   if(h.startsWith("brand-")){if(!route.last||route.last!==h){brandTab="issues";brandCat=null}brand(h.slice(6))}
   else if(h==="logout"){setMe("",null);resetForm();location.replace("#home");return}
   else if(h==="login"||h.startsWith("login-")){nav="login";login(h.startsWith("login-")?h.slice(6):"apply")}
-  else if(!ME&&(h==="apply"||h.startsWith("apply-")||h==="track"||h.startsWith("track-"))){location.replace("#login-"+h);return}
+  else if(!ME&&(h==="apply"||h.startsWith("apply-")||h==="track"||h.startsWith("track-")||h==="staff")){location.replace("#login-"+h);return}
+  else if(h==="staff"){nav="staff";staffPage()}
   else if(h==="apply"||h.startsWith("apply-")){nav="apply";if(route.last&&!route.last.startsWith("apply"))resetForm();apply(h.startsWith("apply-")?h.slice(6):undefined)}
   else if(h==="track"||h.startsWith("track-")){nav="track";track(h.startsWith("track-")?decodeURIComponent(h.slice(6)):"")}
   else home();

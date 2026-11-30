@@ -6,7 +6,10 @@
 //                       → 먼데이 대리점리스트에서 대리점 찾기 → 등록 휴대폰으로 코드 문자 → ch(확인용 봉투) 돌려줌
 // - POST /auth/verify : ch + code (+ pick: 같은 번호에 매장이 여러 곳이면 고른 대리점 ID)
 //                       → tok(로그인 표, 30일) 돌려줌
-// - POST /auth/me     : tok → 로그인한 대리점 정보
+// - POST /auth/me     : tok → 로그인한 대리점 정보 (+ 사장/직원 구분)
+// 직원 관리 (사장 = 대리점리스트에 등록된 번호나 홈페이지 아이디로 로그인한 사람만)
+// - POST /staff/list · /staff/add(name, ph) · /staff/del(id)  → 먼데이 「대리점 직원」 보드 18441950449
+//   직원은 자기 휴대폰으로 인증하고 그 매장으로 로그인. 지우면 다음 요청부터 막힘(접수·목록·조회 때마다 확인).
 // 로그인 후 (tok 필수, 대리점은 자기 매장 건만)
 // - POST /submit      : 접수 (who=dealer, dealer=로그인 대리점으로 고정)
 // - POST /lookup      : a=serial(자동완성) / a=track(접수번호로 진행 조회, 자기 매장 건만) / a=mine(우리 매장 접수 목록)
@@ -56,12 +59,18 @@ export default {
       const r = await callMake(env.HOOK_LOOKUP, { a: "dealer", k: env.SUBMIT_KEY || "", p1: forms[0], p2: forms[1], p3: forms[2], h: hid || "~" });
       const items = (r && r.ok && Array.isArray(r.items)) ? r.items : null;
       if (!items) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 502);
-      if (!items.length) return json({ ok: false, error: ph ? "대리점 목록에 등록된 휴대폰 번호가 아니에요. 본사(02-555-5199)로 문의해 주세요." : "홈페이지 아이디와 연결된 대리점을 찾지 못했어요. 휴대폰 번호로 로그인해 주세요." });
+      const staff = (ph && Array.isArray(r.staff)) ? r.staff : [];
+      if (!items.length && !staff.length) return json({ ok: false, error: ph ? "대리점 목록에 등록된 휴대폰 번호가 아니에요. 본사(02-555-5199)로 문의해 주세요." : "홈페이지 아이디와 연결된 대리점을 찾지 못했어요. 휴대폰 번호로 로그인해 주세요." });
 
       // 문자 받을 번호: 입력한 휴대폰, 아이디로 왔으면 대리점에 등록된 휴대폰
       let to = ph;
       if (!to) { to = digits(cv(items[0], "m")); if (!isMobile(to)) return json({ ok: false, error: "대리점에 등록된 휴대폰 번호가 없어요. 휴대폰 번호로 로그인하거나 본사로 문의해 주세요." }); }
-      const dealers = items.slice(0, 8).map((it) => ({ i: String(it.id), n: String(it.name || "") }));
+      const dealers = items.slice(0, 8).map((it) => ({ i: String(it.id), n: String(it.name || ""), r: "o" }));
+      staff.forEach((st) => {
+        const rel = (st.d && st.d[0]) || {}; const ids = rel.linked_item_ids || [];
+        if (ids[0] && !dealers.some((d) => d.i === String(ids[0])) && dealers.length < 10)
+          dealers.push({ i: String(ids[0]), n: String(rel.display_value || "").split(",")[0].trim(), r: "s", s: String(st.name || "").slice(0, 30), sid: String(st.id) });
+      });
 
       const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
       const s = await callMake(env.HOOK_LOOKUP, { a: "sms", k: env.SUBMIT_KEY || "", to, code });
@@ -85,25 +94,57 @@ export default {
       let pick = list[0];
       if (list.length > 1) {
         const want = form.get("pick");
-        if (!want) return json({ ok: true, choose: list.map((d) => ({ id: d.i, name: d.n })) });
+        if (!want) return json({ ok: true, choose: list.map((d) => ({ id: d.i, name: d.n + (d.r === "s" ? " (직원)" : "") })) });
         pick = list.find((d) => d.i === want);
         if (!pick) return json({ ok: false, error: "매장을 다시 골라 주세요." });
       }
       if (!pick) return json({ ok: false, error: "다시 인증해 주세요." });
-      const tok = await issue(key, { i: pick.i, n: pick.n, t: p.t });
-      return json({ ok: true, tok, dealer: { id: pick.i, name: pick.n } });
+      const tok = await issue(key, { i: pick.i, n: pick.n, t: p.t, r: pick.r || "o", s: pick.s || "", sid: pick.sid || "" });
+      return json({ ok: true, tok, dealer: me({ i: pick.i, n: pick.n, r: pick.r || "o", s: pick.s || "" }) });
     }
 
     // ── 여기부터 로그인 필수 ──────────────────────────────
     const ses = await session(key, form.get("tok"));
-    if (path === "/auth/me") return ses ? json({ ok: true, dealer: { id: ses.i, name: ses.n } }) : json({ ok: false, login: true });
+    if (path === "/auth/me") return ses && (await staffOk(env, ses)) ? json({ ok: true, dealer: me(ses) }) : json({ ok: false, login: true });
     if (!ses) return json({ ok: false, login: true, error: "로그인이 필요해요." }, 401);
+    // 직원 로그인은 사장님이 지웠는지 매번 확인(시리얼 자동완성 제외)
+    if (!(path === "/lookup" && form.get("a") === "serial") && !(await staffOk(env, ses)))
+      return json({ ok: false, login: true, error: "이 매장 직원 목록에서 빠져 로그인이 풀렸어요." }, 401);
+
+    if (path.startsWith("/staff/")) {
+      if (ses.r === "s") return json({ ok: false, error: "직원 관리는 사장님(대리점 등록 번호)만 할 수 있어요." }, 403);
+      if (!(await limit(env.RL_TRACK, "d:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
+      const base = { k: env.SUBMIT_KEY || "", dl: ses.i };
+      if (path === "/staff/list") {
+        const r = await callMake(env.HOOK_LOOKUP, { ...base, a: "staff_list" });
+        if (!r || !r.ok) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 502);
+        return json({ ok: true, items: (r.items || []).map((it) => ({ id: String(it.id), name: it.name, ph: mask(digits(cv(it, "p"))), added: it.created_at })) });
+      }
+      if (path === "/staff/add") {
+        const name = (form.get("name") || "").replace(/[\u0000-\u001f"\\<>]/g, "").trim().slice(0, 30), ph = digits(form.get("ph"));
+        if (!name) return json({ ok: false, error: "직원 이름을 넣어 주세요." });
+        if (!isMobile(ph)) return json({ ok: false, error: "010으로 시작하는 휴대폰 번호를 넣어 주세요." });
+        const cur = await callMake(env.HOOK_LOOKUP, { ...base, a: "staff_list" });
+        const list = (cur && cur.items) || [];
+        if (list.some((it) => digits(cv(it, "p")) === ph)) return json({ ok: false, error: "이미 등록된 번호예요." });
+        if (list.length >= 30) return json({ ok: false, error: "직원은 매장당 30명까지 등록할 수 있어요." });
+        const r = await callMake(env.HOOK_LOOKUP, { ...base, a: "staff_add", name, ph, by: ses.t || "" });
+        return r && r.ok ? json({ ok: true }) : json({ ok: false, error: "등록하지 못했어요. 잠시 뒤 다시 해 주세요." }, 502);
+      }
+      if (path === "/staff/del") {
+        const id = digits(form.get("id"));
+        if (!id) return json({ ok: false, error: "잘못된 요청" });
+        const r = await callMake(env.HOOK_LOOKUP, { ...base, a: "staff_del", id });
+        return r && r.ok ? json({ ok: true }) : json({ ok: false, error: "삭제하지 못했어요." }, 502);
+      }
+    }
 
     if (path === "/submit") {
       if (!(await limit(env.RL_SUBMIT, "d:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
       if (form.get("hp")) return json({ ok: true, no: "" }); // 자동 프로그램이 숨은 칸을 채운 경우: 조용히 버림
       ["tok", "ts", "k", "name"].forEach((f) => form.delete(f));
       form.set("who", "dealer"); form.set("dealer", ses.i); form.set("dealer_name", ses.n);
+      if (ses.r === "s" && !(form.get("staff") || "").trim()) form.set("staff", ses.s || "");
       form.set("k", env.SUBMIT_KEY || "");
       return relay(env.HOOK_SUBMIT, form, cors);
     }
@@ -140,6 +181,14 @@ function phoneForms(p) { // 먼데이에 「010-1234-5678」「01012345678」 �
   return [p, `${a}-${b}-${c}`, `${a} ${b} ${c}`];
 }
 function mask(p) { return p.slice(0, 3) + "-****-" + p.slice(-4); }
+
+function me(p) { return { id: p.i, name: p.n, role: p.r === "s" ? "staff" : "owner", staff: p.s || "" }; }
+async function staffOk(env, ses) {
+  if (ses.r !== "s") return true;
+  if (!/^\d{6,15}$/.test(ses.sid || "")) return false;
+  const r = await callMake(env.HOOK_LOOKUP, { a: "staff_check", k: env.SUBMIT_KEY || "", dl: ses.i, id: ses.sid });
+  return !!(r && r.ok && r.valid === true);
+}
 
 async function limit(rl, k) {
   if (!rl) return true; // 횟수 제한 설정 전에는 통과(배포 직후 대비)
