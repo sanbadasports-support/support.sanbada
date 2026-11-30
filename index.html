@@ -167,6 +167,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:13px;color:
 .mfilter select,.mfilter input{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 .mfilter input{flex:1;min-width:160px}
 .staff-row{grid-template-columns:1fr auto auto}
+.m-st.ask{color:#b25000;font-weight:600}
 .mine-row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;padding:12px 2px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .mine-row:first-child{border-top:0}
 .mine-row:hover .m-what{text-decoration:underline}
@@ -227,7 +228,7 @@ const CONTENT={
   photoWarranty:"워런티 접수는 제품 전체, 시리얼 번호, 문제 부위 사진과 구매 영수증이 꼭 필요해요.",
   photoSerial:"시리얼 번호 사진을 꼭 올려 주세요. 다른 사진도 있으면 진단이 빨라요.",
   photoDefault:"사진이 있으면 진단이 훨씬 빨라요. 없으면 건너뛰어도 돼요.",
-  photoNote:"사진은 올릴 때 자동으로 줄여서 보내요. 소음 영상은 접수 후 알림톡의 「추가 자료 제출」로 보내 주세요.",
+  photoNote:"사진은 올릴 때 자동으로 줄여서 보내요. 소음 영상은 접수 후 진행 조회의 「추가 자료 올리기」로 보내 주세요.",
   enveReceipt:"ENVE는 수기 간이영수증을 인정하지 않아요. 카드 매출전표, 현금영수증, 세금계산서 중 하나를 올려 주세요.",
   cannondaleReceipt:"Cannondale은 종이 워런티 카드를 증빙으로 인정하지 않아요.",
   contactDealer:"진행 상황은 대리점 등록 연락처로 카카오 알림톡(안 되면 문자)을 보내 드려요.",
@@ -272,7 +273,7 @@ const FAQ=[
  {q:"부품만 따로 사고 싶어요",t:"제품·부품",b:[],c:["parts"],a:"부품은 대리점을 통해 주문합니다. 정확한 부품 확인을 위해 제품 모델명과 부품 사진을 카카오톡 채널로 보내 주세요.\n스프라켓·타이어 같은 범용 부품은 가까운 자전거 매장에서도 살 수 있습니다."},
  {q:"정품등록이 안 되거나 시리얼 번호를 못 찾겠어요",t:"정품등록",b:[],c:["etc"],a:"대리점명이 검색되지 않으면 대리점 조회 없이 정보만 넣어 등록하세요. 구매일은 나중에 고칠 수 있습니다.\n브랜드별 시리얼 위치는 각 브랜드 페이지의 「시리얼 위치」에서 사진으로 확인할 수 있습니다.\nENVE 휠은 박스·QR 종이가 없으면 림테이프 아래에, Birdy는 도장 때문에 안 보이면 BB 아래 사진과 박스 시리얼 사진으로 등록합니다."},
  {q:"접수한 건의 진행 상황은 어떻게 확인하나요?",t:"진행 문의",b:[],c:["etc"],a:"상단 「진행 조회」에서 접수번호(예: 261125-07)와 연락처 뒤 4자리로 확인할 수 있습니다. 상태가 바뀌면 카카오 알림톡으로도 알려 드립니다.\n제조사 확인이 필요한 건은 보통 1~2주, 길면 4주 걸립니다."},
- {q:"사진·영상은 어디로 보내면 되나요?",t:"접수 방법",b:[],c:["etc"],a:"접수할 때 사진 칸에 바로 올려 주세요. 접수 뒤에 더 보내야 하면 알림톡의 「추가 자료 제출」 링크로 보내면 해당 접수 건에 자동으로 붙습니다.\n접수 전 상담은 카카오톡 채널로 받습니다."}
+ {q:"사진·영상은 어디로 보내면 되나요?",t:"접수 방법",b:[],c:["etc"],a:"접수할 때 사진 칸에 바로 올려 주세요. 접수 뒤에 더 보내야 하면 진행 조회에서 그 접수 건의 「추가 자료 올리기」로 보내면 자동으로 붙습니다. 알림톡의 [자료 올리기] 버튼으로도 바로 열려요.\n접수 전 상담은 카카오톡 채널로 받습니다."}
 ];
 /* ===== 데이터 불러오기: data/*.json 이 있으면 쓰고, 없으면(파일로 열었을 때 등) 이 파일 안의 기본값을 씀 ===== */
 let DEALERS=JSON.parse(document.getElementById("dealers-embed").textContent);
@@ -579,7 +580,9 @@ function trackView(c,created){
   const when=[fmtD(created),"",fmtD(c.date_mm8mrba2),"",fmtD(c.date_mm8mjwrp||c.date_mm8m43bf)];
   return `<div style="margin-top:22px;border-top:1px solid var(--line);padding-top:18px">
     <div class="hint"><span class="mono">${esc(c.text_mm8vs51m||"")}</span> · ${esc([c.single_selectp2osudo,c.short_textclnyzks0,c.single_selectqvr8lbz].filter(Boolean).join(" · "))}</div>
-    <ol class="timeline" style="margin-left:0">${TRACK_STEPS.map((s,i)=>`<li class="${i<=cur?"on":""}${i===cur?" now":""}"><b>${s.t}</b><small>${i<=cur?(when[i]||(i===cur?"진행 중":"")):s.d}${i===4&&i<=cur&&c.text_mm8vhq76?` · 송장번호 <span class="mono">${esc(c.text_mm8vhq76)}</span>`:""}</small></li>`).join("")}</ol></div>`;
+    ${st==="추가자료 접수 요청"?`<div class="note warn" style="margin:14px 0 0">본사에서 <b>추가 자료</b>를 요청했어요. 알림톡에 적힌 자료를 올려 주세요.<div style="margin-top:10px"><a class="btn small" href="#more-${esc(c.text_mm8vs51m||"")}">추가 자료 올리기</a></div></div>`:""}
+    <ol class="timeline" style="margin-left:0">${TRACK_STEPS.map((s,i)=>`<li class="${i<=cur?"on":""}${i===cur?" now":""}"><b>${s.t}</b><small>${i<=cur?(when[i]||(i===cur?"진행 중":"")):s.d}${i===4&&i<=cur&&c.text_mm8vhq76?` · 송장번호 <span class="mono">${esc(c.text_mm8vhq76)}</span>`:""}</small></li>`).join("")}</ol>
+    ${st!=="추가자료 접수 요청"&&cur<4?`<p class="hint" style="margin-top:10px">사진·자료를 더 보내야 하나요? <a href="#more-${esc(c.text_mm8vs51m||"")}">추가 자료 올리기</a></p>`:""}</div>`;
 }
 const colsOf=arr=>{const c={};(arr||[]).forEach(x=>c[x.id]=x.text||"");return c};
 function track(pre){
@@ -619,10 +622,40 @@ function track(pre){
         if(days&&now-new Date(x.at).getTime()>days*864e5)return false;
         if(q&&!([x.c.text_mm8vs51m,x.c.single_selectp2osudo,x.c.short_textclnyzks0].join(" ").toLowerCase().includes(q)))return false;return true});
       $("#mcount").textContent=`전체 ${all.length}건 중 ${list.length}건`;
-      box.innerHTML=list.length?`<div class="mine">${list.map(({c,at})=>`<a class="mine-row" href="#track-${esc(c.text_mm8vs51m)}"><span class="mono">${esc(c.text_mm8vs51m||"-")}</span><span class="m-what">${esc([c.single_selectp2osudo,c.short_textclnyzks0].filter(Boolean).join(" · ")||"-")}</span><span class="m-st">${esc(c.color_mm8m713b||"신규접수")}</span><small class="hint">${fmtD(at)}${c.single_selectqvr8lbz?" · "+esc(c.single_selectqvr8lbz):""}</small></a>`).join("")}</div>`:`<p class="hint">조건에 맞는 접수 건이 없어요.</p>`};
+      box.innerHTML=list.length?`<div class="mine">${list.map(({c,at})=>`<a class="mine-row" href="#track-${esc(c.text_mm8vs51m)}"><span class="mono">${esc(c.text_mm8vs51m||"-")}</span><span class="m-what">${esc([c.single_selectp2osudo,c.short_textclnyzks0].filter(Boolean).join(" · ")||"-")}</span><span class="m-st${c.color_mm8m713b==="추가자료 접수 요청"?" ask":""}">${esc(c.color_mm8m713b==="추가자료 접수 요청"?"자료 요청 · 올려 주세요":(c.color_mm8m713b||"신규접수"))}</span><small class="hint">${fmtD(at)}${c.single_selectqvr8lbz?" · "+esc(c.single_selectqvr8lbz):""}</small></a>`).join("")}</div>`:`<p class="hint">조건에 맞는 접수 건이 없어요.</p>`};
     $("#mst").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{fs=b.dataset.st;$("#mst").querySelectorAll("[data-st]").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()});
     $("#mper").onchange=draw;$("#mq").oninput=draw;draw();
   })();
+}
+
+/* ---------- 추가 자료 올리기 ---------- */
+function fileB64(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>no(new Error("파일을 읽을 수 없어요."));r.readAsDataURL(f)})}
+function morePage(no){
+  const KINDS=["사진","영상","영수증·서류","시리얼 사진","기타"];const pick=new Set();
+  app.innerHTML=`<div class="wrap narrow"><div class="crumb"><a href="#home">지원 홈</a> › <a href="#track-${esc(no)}">진행 조회</a> › 추가 자료</div>
+    <form class="card" id="mf" novalidate><h2>추가 자료 올리기</h2><p class="sub">접수번호 <b class="mono">${esc(no)}</b> · <b>${esc(ME.name)}</b> 접수 건에 바로 붙어요. 담당자에게 알림이 가요.</p>
+      <div class="field"><label>보내는 자료</label><div class="chips" id="mk">${KINDS.map(k=>`<button type="button" class="chip" aria-pressed="false" data-k="${k}">${k}</button>`).join("")}</div></div>
+      <div class="field"><label for="m-ph">사진 (최대 6장)</label><input id="m-ph" type="file" accept="image/*" multiple><p class="hint" id="m-phn">사진은 자동으로 줄여서 보내요.</p></div>
+      <div class="field"><label for="m-fx">영상·PDF 등 파일 1개 (선택, 7MB까지)</label><input id="m-fx" type="file" accept="video/*,.pdf,.heic,.zip,.xlsx,.xls,.docx"><p class="hint">7MB가 넘는 영상은 카카오톡 채널 1:1 상담으로 보내 주세요.</p></div>
+      <div class="field"><label for="m-memo">설명 (선택)</label><textarea id="m-memo" rows="4" maxlength="1000" placeholder="요청받은 내용, 수정한 내용 등을 적어 주세요."></textarea></div>
+      <button class="btn" type="submit" id="mgo">보내기</button><div class="err" id="merr" role="alert"></div></form></div>`;
+  $("#mk").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k;pick.has(k)?pick.delete(k):pick.add(k);b.setAttribute("aria-pressed",pick.has(k))});
+  $("#m-ph").onchange=e=>{const n=e.target.files.length;$("#m-phn").textContent=n>6?"사진은 6장까지만 보낼 수 있어요. 앞의 6장만 보내요.":n?`${n}장 선택됨`:"사진은 자동으로 줄여서 보내요."};
+  $("#mf").onsubmit=async e=>{e.preventDefault();const err=$("#merr");err.textContent="";
+    const phs=[...$("#m-ph").files].slice(0,6),fx=$("#m-fx").files[0],memo=$("#m-memo").value.trim();
+    if(!phs.length&&!fx&&!memo){err.textContent="사진·파일이나 설명을 넣어 주세요.";return}
+    if(fx&&fx.size>7*1024*1024){err.textContent="파일이 7MB보다 커요. 카카오톡 채널 1:1 상담으로 보내 주세요.";return}
+    const btn=$("#mgo");btn.disabled=true;btn.textContent="보내는 중…";
+    const data={tok:TOK(),no,kind:[...pick].join(", "),memo};
+    try{for(let i=0;i<phs.length;i++)data["f"+(i+1)]=await shrink(phs[i]);
+      if(fx){data.fx=await fileB64(fx);const m=/\.[A-Za-z0-9]+$/.exec(fx.name||"");data.fxn=(m?m[0]:"").toLowerCase()}}
+    catch(x){btn.disabled=false;btn.textContent="보내기";err.textContent=x.message||"파일을 읽을 수 없어요.";return}
+    let r;try{r=await post(CONFIG.GATE+"/more",data)}catch(x){r=null}
+    btn.disabled=false;btn.textContent="보내기";if(needLogin(r))return;
+    if(r&&r.ok&&r.found===false){err.textContent="우리 매장 접수 건 중에서 이 번호를 찾지 못했어요.";return}
+    if(!r||!r.ok){err.textContent=(r&&r.error)||"지금 보낼 수 없어요. 잠시 뒤 다시 해 주세요.";return}
+    app.innerHTML=`<div class="wrap narrow"><div class="card" style="text-align:center"><h2>보냈어요</h2><p class="sub">접수번호 <b class="mono">${esc(no)}</b>에 자료가 붙었어요. 담당자가 확인하면 진행 상황을 알림톡으로 알려 드려요.</p>
+      <div class="nav-btns" style="justify-content:center"><a class="btn ghost" href="#track-${esc(no)}">진행 조회</a><a class="btn" href="#home">처음으로</a></div></div></div>`;scrollTo(0,0)};
 }
 
 /* ---------- 우리 매장 직원 (사장님만) ---------- */
@@ -707,8 +740,9 @@ function route(){
   if(h.startsWith("brand-")){if(!route.last||route.last!==h){brandTab="issues";brandCat=null}brand(h.slice(6))}
   else if(h==="logout"){setMe("",null);resetForm();location.replace("#home");return}
   else if(h==="login"||h.startsWith("login-")){nav="login";login(h.startsWith("login-")?h.slice(6):"apply")}
-  else if(!ME&&(h==="apply"||h.startsWith("apply-")||h==="track"||h.startsWith("track-")||h==="staff")){location.replace("#login-"+h);return}
+  else if(!ME&&(h==="apply"||h.startsWith("apply-")||h==="track"||h.startsWith("track-")||h==="staff"||h.startsWith("more-"))){location.replace("#login-"+h);return}
   else if(h==="staff"){nav="staff";staffPage()}
+  else if(h.startsWith("more-")&&/^\d{6}-\d{2,3}$/.test(decodeURIComponent(h.slice(5)))){nav="track";morePage(decodeURIComponent(h.slice(5)))}
   else if(h==="apply"||h.startsWith("apply-")){nav="apply";if(route.last&&!route.last.startsWith("apply"))resetForm();apply(h.startsWith("apply-")?h.slice(6):undefined)}
   else if(h==="track"||h.startsWith("track-")){nav="track";track(h.startsWith("track-")?decodeURIComponent(h.slice(6)):"")}
   else home();

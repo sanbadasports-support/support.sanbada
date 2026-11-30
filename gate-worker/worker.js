@@ -12,6 +12,7 @@
 //   직원은 자기 휴대폰으로 인증하고 그 매장으로 로그인. 지우면 다음 요청부터 막힘(접수·목록·조회 때마다 확인).
 // 로그인 후 (tok 필수, 대리점은 자기 매장 건만)
 // - POST /submit      : 접수 (who=dealer, dealer=로그인 대리점으로 고정)
+// - POST /more        : 추가 자료 올리기 (no, kind, memo, f1~f6 사진, fx+fxn 파일 1개) → 제출함 보드 + A/S 건
 // - POST /lookup      : a=serial(자동완성) / a=track(접수번호로 진행 조회, 자기 매장 건만) / a=mine(우리 매장 접수 목록)
 //
 // 비밀값(대시보드 「암호화」): HOOK_SUBMIT, HOOK_LOOKUP, TURNSTILE_SECRET, (선택) SESSION_SECRET
@@ -157,6 +158,22 @@ export default {
       if (ses.r === "s" && !(form.get("staff") || "").trim()) form.set("staff", ses.s || "");
       form.set("k", env.SUBMIT_KEY || "");
       return relay(env.HOOK_SUBMIT, form, cors);
+    }
+    if (path === "/more") { // 추가 자료 올리기: 우리 매장 건에만 (Make가 접수번호의 대리점 연결을 다시 확인)
+      if (!(await limit(env.RL_SUBMIT, "d:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
+      const no = (form.get("no") || "").trim();
+      if (!/^\d{6}-\d{2,3}$/.test(no)) return json({ ok: false, error: "접수번호를 확인해 주세요." });
+      const b64 = /^[A-Za-z0-9+/]+={0,2}$/;
+      const out = new URLSearchParams({ a: "more", k: env.SUBMIT_KEY || "", dl: ses.i, no,
+        who: ses.n + (ses.r === "s" && ses.s ? " · " + ses.s : ""),
+        kind: (form.get("kind") || "").trim().slice(0, 100), memo: (form.get("memo") || "").trim().slice(0, 1000) });
+      let n = 0;
+      for (let i = 1; i <= 6; i++) { const f = form.get("f" + i) || ""; if (f.length > 100 && b64.test(f)) { out.set("f" + i, f); n++; } }
+      const fx = form.get("fx") || "", fxn = (form.get("fxn") || "").toLowerCase();
+      if (fx.length > 100 && b64.test(fx) && /^\.(pdf|mp4|mov|m4v|heic|heif|jpg|jpeg|png|webp|zip|xlsx|xls|docx)$/.test(fxn)) { out.set("fx", fx); out.set("fxn", fxn); n++; }
+      if (!n && !out.get("memo")) return json({ ok: false, error: "사진·파일이나 설명을 넣어 주세요." });
+      out.set("n", String(n));
+      return relay(env.HOOK_LOOKUP, out, cors);
     }
     if (path === "/lookup") {
       const a = form.get("a");
