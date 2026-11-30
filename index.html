@@ -421,9 +421,9 @@ function apply(bid){
       ${d?`<div class="field"><span class="lbl">대리점</span><div class="note" style="margin:0"><b>${esc(F.dealerName)}</b> <span class="hint">· 등록된 매장 연락처로 진행 안내를 보내 드려요</span></div></div>
           <div class="field"><label for="f-staff">매장 담당자</label><input id="f-staff" type="text" value="${esc(F.staff)}"></div>`:""}
       ${c?`<div class="field"><label for="f-name">성함<span class="req">*</span></label><input id="f-name" type="text" value="${esc(F.name)}" autocomplete="name"></div>`
-        :`<div class="field"><label for="f-cname">소비자 성함<span class="req">*</span></label><input id="f-cname" type="text" value="${esc(F.cname)}"></div>`}
+        :`<div class="field"><label for="f-cname">소비자 성함</label><input id="f-cname" type="text" value="${esc(F.cname)}"></div>`}
       ${F.who==="hq"?`<div class="field"><label for="f-staff">접수 직원</label><input id="f-staff" type="text" value="${esc(F.staff)}"></div>`:""}
-      <div class="field"><label for="f-phone">${c?"연락처":"소비자 연락처"}<span class="req">*</span></label><input id="f-phone" type="tel" inputmode="numeric" value="${esc(F.phone)}" placeholder="010-0000-0000" autocomplete="tel"></div>
+      <div class="field"><label for="f-phone">${c?"연락처":"소비자 연락처"}${c?'<span class="req">*</span>':""}</label><input id="f-phone" type="tel" inputmode="numeric" value="${esc(F.phone)}" placeholder="010-0000-0000" autocomplete="tel"></div>
       <div class="field"><label for="f-email">이메일</label><input id="f-email" type="email" value="${esc(F.email)}" placeholder="선택 항목" autocomplete="email"></div>
       <div class="consent" id="ctext">${CONTENT.consent}</div>
       <label class="check"><input id="f-agree" type="checkbox" ${F.agree?"checked":""}><span>개인정보 수집·이용에 동의합니다<span class="req">*</span> <a href="#" id="cshow">내용 보기</a></span></label>
@@ -471,8 +471,7 @@ function check(){
   if(step===3){
     if(F.who==="dealer"&&!F.dealer)return"대리점을 목록에서 골라 주세요.";
     if(F.who==="consumer"&&!F.name)return"성함을 적어 주세요.";
-    if(F.who!=="consumer"&&!F.cname)return"소비자 성함을 적어 주세요.";
-    if(!/^0\d{8,11}$/.test(digits(F.phone)))return"연락처를 확인해 주세요. (예: 010-1234-5678)";
+    if((F.who==="consumer"||digits(F.phone))&&!/^0\d{8,11}$/.test(digits(F.phone)))return"연락처를 확인해 주세요. (예: 010-1234-5678)";
     if(F.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F.email))return"이메일 주소를 확인해 주세요.";
     if(!F.agree)return"개인정보 수집·이용에 동의해야 접수할 수 있어요."}
   return"";
