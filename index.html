@@ -167,7 +167,11 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:13px;color:
 .mfilter select,.mfilter input{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 .mfilter input{flex:1;min-width:160px}
 .staff-row{grid-template-columns:1fr auto auto}
-.m-st.ask{color:#b25000;font-weight:600}
+.m-st.ask{color:var(--warn);font-weight:600}
+.detail{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.detail h3{font-size:16px;margin:10px 0 8px}
+.detail dl{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;margin:0}.detail dt{color:var(--muted,#6e6e73);font-size:14px}.detail dd{margin:0;font-size:15px;word-break:break-word}
+.dfiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.dfiles img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.dfile{display:block;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:10px;word-break:break-all}
 .mine-row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;padding:12px 2px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .mine-row:first-child{border-top:0}
 .mine-row:hover .m-what{text-decoration:underline}
@@ -573,7 +577,13 @@ const TRACK_STEPS=[
  {t:"발송 완료",d:"송장번호를 알림톡으로 보내 드려요",s:["출고·발송 완료","선조치 후 크레딧 대기","크레딧·대체품 입수","완료"]}
 ];
 const fmtD=s=>{if(!s)return"";const d=new Date(s.length<=10?s+"T00:00:00":s);return isNaN(d)?s:`${d.getMonth()+1}월 ${d.getDate()}일`};
-function trackView(c,created){
+function detailView(c,files){
+  const rows=[["접수 구분",c.single_selectqvr8lbz],["브랜드",c.single_selectp2osudo],["모델",c.short_textclnyzks0],["시리얼",c.short_text08ap5kay],["구매일",c.dateqgyopytq],["매장 담당자",c.short_textz2z40jru],["소비자",c.short_textjyuoivec],["증상",c.long_text0i680pmn],["본사 요청 내용",c.text_mm8v2k8t],["수리 결과",c.long_text_mm8v9jma],["교체 부품",c.long_text_mm8vyqk7]].filter(r=>r[1]);
+  const fl=(files||[]).filter(f=>f&&f.public_url);const img=f=>/^\.?(jpe?g|png|webp|gif)$/i.test(f.file_extension||"");
+  return `<div class="detail"><h3>접수 내용</h3><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v).replace(/\n/g,"<br>")}</dd>`).join("")}</dl>
+    ${fl.length?`<h3>사진·자료 (${fl.length})</h3><div class="dfiles">${fl.map(f=>img(f)?`<a href="${esc(f.public_url)}" target="_blank" rel="noopener"><img src="${esc(f.public_url)}" alt="${esc(f.name)}" loading="lazy"></a>`:`<a class="dfile" href="${esc(f.public_url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join("")}</div>`:""}
+    <p class="hint">접수 내용은 여기서 고칠 수 없어요. 바꿔야 하면 본사(${esc(CONTENT.phone)})로 연락해 주세요. 본사가 추가 자료를 요청하면 이 화면에 [추가 자료 올리기]가 생겨요.</p></div>`}
+function trackView(c,created,files){
   const st=c.color_mm8m713b||"신규접수";
   if(st==="보류·취소")return `<div class="note warn" style="margin-top:18px">이 접수 건은 보류되었거나 취소되었어요. 자세한 내용은 ${esc(CONTENT.phone)}로 문의해 주세요.</div>`;
   let cur=TRACK_STEPS.findIndex(s=>s.s.includes(st));if(cur<0)cur=0;
@@ -582,7 +592,7 @@ function trackView(c,created){
     <div class="hint"><span class="mono">${esc(c.text_mm8vs51m||"")}</span> · ${esc([c.single_selectp2osudo,c.short_textclnyzks0,c.single_selectqvr8lbz].filter(Boolean).join(" · "))}</div>
     ${st==="추가자료 접수 요청"?`<div class="note warn" style="margin:14px 0 0">본사에서 <b>추가 자료</b>를 요청했어요. 알림톡에 적힌 자료를 올려 주세요.<div style="margin-top:10px"><a class="btn small" href="#more-${esc(c.text_mm8vs51m||"")}">추가 자료 올리기</a></div></div>`:""}
     <ol class="timeline" style="margin-left:0">${TRACK_STEPS.map((s,i)=>`<li class="${i<=cur?"on":""}${i===cur?" now":""}"><b>${s.t}</b><small>${i<=cur?(when[i]||(i===cur?"진행 중":"")):s.d}${i===4&&i<=cur&&c.text_mm8vhq76?` · 송장번호 <span class="mono">${esc(c.text_mm8vhq76)}</span>`:""}</small></li>`).join("")}</ol>
-    ${st!=="추가자료 접수 요청"&&cur<4?`<p class="hint" style="margin-top:10px">사진·자료를 더 보내야 하나요? <a href="#more-${esc(c.text_mm8vs51m||"")}">추가 자료 올리기</a></p>`:""}</div>`;
+    ${detailView(c,files)}</div>`;
 }
 const colsOf=arr=>{const c={};(arr||[]).forEach(x=>c[x.id]=x.text||"");return c};
 function track(pre){
@@ -604,7 +614,7 @@ function track(pre){
     if(needLogin(r))return;
     if(!r||!r.ok){$("#tres").innerHTML=`<p class="err" style="margin-top:18px">지금 조회할 수 없어요. 잠시 뒤 다시 해 주세요.</p>`;return}
     if(!r.found){$("#tres").innerHTML=`<p class="hint" style="margin-top:18px">우리 매장 접수 건 중에서 이 번호를 찾지 못했어요. 번호를 다시 확인해 주세요.</p>`;return}
-    $("#tres").innerHTML=trackView(colsOf(r.cols),r.created);
+    $("#tres").innerHTML=trackView(colsOf(r.cols),r.created,r.files);$("#tres").scrollIntoView({behavior:"smooth",block:"start"});
   };
   $("#tf").onsubmit=e=>{e.preventDefault();run($("#t-no").value.trim())};
   if(pre)run(pre);
@@ -639,6 +649,9 @@ function morePage(no){
       <div class="field"><label for="m-fx">영상·PDF 등 파일 1개 (선택, 7MB까지)</label><input id="m-fx" type="file" accept="video/*,.pdf,.heic,.zip,.xlsx,.xls,.docx"><p class="hint">7MB가 넘는 영상은 카카오톡 채널 1:1 상담으로 보내 주세요.</p></div>
       <div class="field"><label for="m-memo">설명 (선택)</label><textarea id="m-memo" rows="4" maxlength="1000" placeholder="요청받은 내용, 수정한 내용 등을 적어 주세요."></textarea></div>
       <button class="btn" type="submit" id="mgo">보내기</button><div class="err" id="merr" role="alert"></div></form></div>`;
+  (async()=>{let r;try{r=await post(CONFIG.GATE+"/lookup",{a:"track",no,tok:TOK()})}catch(x){r=null}
+    if(needLogin(r))return;const st=r&&r.found?(colsOf(r.cols).color_mm8m713b||""):"";
+    if(r&&r.ok&&st!=="추가자료 접수 요청"&&$("#mf"))$("#mf").innerHTML=`<h2>추가 자료 올리기</h2><p class="sub">${r.found?"본사에서 추가 자료를 요청한 건에만 올릴 수 있어요. 접수 내용을 바꿔야 하면 본사("+esc(CONTENT.phone)+")로 연락해 주세요.":"우리 매장 접수 건 중에서 이 번호를 찾지 못했어요."}</p><a class="btn ghost" href="#track-${esc(no)}">진행 조회로</a>`})();
   $("#mk").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k;pick.has(k)?pick.delete(k):pick.add(k);b.setAttribute("aria-pressed",pick.has(k))});
   $("#m-ph").onchange=e=>{const n=e.target.files.length;$("#m-phn").textContent=n>6?"사진은 6장까지만 보낼 수 있어요. 앞의 6장만 보내요.":n?`${n}장 선택됨`:"사진은 자동으로 줄여서 보내요."};
   $("#mf").onsubmit=async e=>{e.preventDefault();const err=$("#merr");err.textContent="";

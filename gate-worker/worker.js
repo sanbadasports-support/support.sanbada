@@ -163,6 +163,12 @@ export default {
       if (!(await limit(env.RL_SUBMIT, "d:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
       const no = (form.get("no") || "").trim();
       if (!/^\d{6}-\d{2,3}$/.test(no)) return json({ ok: false, error: "접수번호를 확인해 주세요." });
+      // 접수 내용은 고칠 수 없고, 본사가 「추가자료 접수 요청」으로 바꾼 건에만 자료를 덧붙일 수 있음
+      const t = await callMake(env.HOOK_LOOKUP, { a: "track", no, dl: ses.i });
+      if (!t || !t.ok) return json({ ok: false, error: "지금 보낼 수 없어요. 잠시 뒤 다시 해 주세요." }, 502);
+      if (!t.found) return json({ ok: true, found: false });
+      const st = ((t.cols || []).find((c) => c.id === "color_mm8m713b") || {}).text || "";
+      if (st !== "추가자료 접수 요청") return json({ ok: false, error: "본사에서 추가 자료를 요청한 건에만 올릴 수 있어요. 접수 내용을 바꿔야 하면 본사(02-555-5199)로 연락해 주세요." });
       const b64 = /^[A-Za-z0-9+/]+={0,2}$/;
       const out = new URLSearchParams({ a: "more", k: env.SUBMIT_KEY || "", dl: ses.i, no,
         who: ses.n + (ses.r === "s" && ses.s ? " · " + ses.s : ""),
