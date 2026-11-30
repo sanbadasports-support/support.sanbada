@@ -752,6 +752,9 @@ function route(){
 }
 addEventListener("hashchange",route);
 acct();
+/* 알림톡 [자료 올리기] 버튼: ?more=접수번호 → 그 건의 추가 자료 화면 (로그인 안 됐으면 로그인 뒤 이동) */
+try{const u=new URL(location.href),mo=(u.searchParams.get("more")||"").trim();
+  if(mo){u.searchParams.delete("more");history.replaceState(null,"",u.pathname+u.search+(/^\d{6}-\d{2,3}$/.test(mo)?"#more-"+mo:u.hash))}}catch(e){}
 if(HID&&!ME&&!location.hash)location.replace("#login-apply");
 loadData().then(route);
 </script>
