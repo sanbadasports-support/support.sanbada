@@ -578,7 +578,7 @@ const TRACK_STEPS=[
 ];
 const fmtD=s=>{if(!s)return"";const d=new Date(s.length<=10?s+"T00:00:00":s);return isNaN(d)?s:`${d.getMonth()+1}월 ${d.getDate()}일`};
 function detailView(c,files){
-  const rows=[["접수 구분",c.single_selectqvr8lbz],["브랜드",c.single_selectp2osudo],["모델",c.short_textclnyzks0],["시리얼",c.short_text08ap5kay],["구매일",c.dateqgyopytq],["매장 담당자",c.short_textz2z40jru],["소비자",c.short_textjyuoivec],["증상",c.long_text0i680pmn],["본사 요청 내용",c.text_mm8v2k8t],["수리 결과",c.long_text_mm8v9jma],["교체 부품",c.long_text_mm8vyqk7]].filter(r=>r[1]);
+  const rows=[["접수 구분",c.single_selectqvr8lbz],["브랜드",c.single_selectp2osudo],["모델",c.short_textclnyzks0],["시리얼",c.short_text08ap5kay],["구매일",c.dateqgyopytq],["매장 담당자",c.short_textz2z40jru],["소비자",c.short_textjyuoivec],["증상",c.long_text0i680pmn],["본사 요청 내용",c.text_mm8v2k8t],["수리 결과",c.long_text_mm8v9jma],["교체 부품",c.long_text_mm8vyqk7],["추가·정정 기록",c.long_text_mm9kqzy1]].filter(r=>r[1]);
   const fl=(files||[]).filter(f=>f&&f.public_url);const img=f=>/^\.?(jpe?g|png|webp|gif)$/i.test(f.file_extension||"");
   return `<div class="detail"><h3>접수 내용</h3><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v).replace(/\n/g,"<br>")}</dd>`).join("")}</dl>
     ${fl.length?`<h3>사진·자료 (${fl.length})</h3><div class="dfiles">${fl.map(f=>img(f)?`<a href="${esc(f.public_url)}" target="_blank" rel="noopener"><img src="${esc(f.public_url)}" alt="${esc(f.name)}" loading="lazy"></a>`:`<a class="dfile" href="${esc(f.public_url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join("")}</div>`:""}
@@ -641,13 +641,13 @@ function track(pre){
 /* ---------- 추가 자료 올리기 ---------- */
 function fileB64(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>no(new Error("파일을 읽을 수 없어요."));r.readAsDataURL(f)})}
 function morePage(no){
-  const KINDS=["사진","영상","영수증·서류","시리얼 사진","기타"];const pick=new Set();
+  const KINDS=["사진","영상","영수증·서류","시리얼 사진","접수 내용 정정","기타"];const pick=new Set();
   app.innerHTML=`<div class="wrap narrow"><div class="crumb"><a href="#home">지원 홈</a> › <a href="#track-${esc(no)}">진행 조회</a> › 추가 자료</div>
     <form class="card" id="mf" novalidate><h2>추가 자료 올리기</h2><p class="sub">접수번호 <b class="mono">${esc(no)}</b> · <b>${esc(ME.name)}</b> 접수 건에 바로 붙어요. 담당자에게 알림이 가요.</p>
       <div class="field"><label>보내는 자료</label><div class="chips" id="mk">${KINDS.map(k=>`<button type="button" class="chip" aria-pressed="false" data-k="${k}">${k}</button>`).join("")}</div></div>
       <div class="field"><label for="m-ph">사진 (최대 6장)</label><input id="m-ph" type="file" accept="image/*" multiple><p class="hint" id="m-phn">사진은 자동으로 줄여서 보내요.</p></div>
       <div class="field"><label for="m-fx">영상·PDF 등 파일 1개 (선택, 7MB까지)</label><input id="m-fx" type="file" accept="video/*,.pdf,.heic,.zip,.xlsx,.xls,.docx"><p class="hint">7MB가 넘는 영상은 카카오톡 채널 1:1 상담으로 보내 주세요.</p></div>
-      <div class="field"><label for="m-memo">설명 (선택)</label><textarea id="m-memo" rows="4" maxlength="1000" placeholder="요청받은 내용, 수정한 내용 등을 적어 주세요."></textarea></div>
+      <div class="field"><label for="m-memo">설명 (선택)</label><textarea id="m-memo" rows="4" maxlength="1000" placeholder="요청받은 내용이나 바로잡을 내용을 적어 주세요. (예: 시리얼 TE14640 → TE14646) 처음 접수 내용은 그대로 두고 기록으로 덧붙여요."></textarea></div>
       <button class="btn" type="submit" id="mgo">보내기</button><div class="err" id="merr" role="alert"></div></form></div>`;
   (async()=>{let r;try{r=await post(CONFIG.GATE+"/lookup",{a:"track",no,tok:TOK()})}catch(x){r=null}
     if(needLogin(r))return;const st=r&&r.found?(colsOf(r.cols).color_mm8m713b||""):"";
