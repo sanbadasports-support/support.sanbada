@@ -1,4 +1,4 @@
-# support.sanbada 접수·조회 문지기 (공개, Access 잠금 없음)
+# support.sanbada 접수·조회 문지기 (대리점 문자 인증 로그인)
 # 배포: Cloudflare → Workers & Pages → Import repository → support.sanbada, 루트 디렉터리 gate-worker
 name = "sanbada-gate"
 main = "worker.js"
@@ -9,7 +9,7 @@ workers_dev = true
 ALLOWED_ORIGINS = "https://support.sanbadasports.co.kr,https://sanbadasports-support.github.io"
 SUBMIT_KEY = "sbs-as-2026"   # Make 접수 필터 값(비밀 아님, 웹훅 주소가 비밀)
 
-# IP당 횟수 제한 (Workers Rate Limiting, period는 10 또는 60초만 가능)
+# 횟수 제한 (로그인 전: IP·번호 기준, 로그인 후: 대리점 기준) (Workers Rate Limiting, period는 10 또는 60초만 가능)
 [[ratelimits]]
 name = "RL_SUBMIT"
 namespace_id = "2701"
@@ -25,6 +25,17 @@ name = "RL_SERIAL"
 namespace_id = "2703"
 simple = { limit = 40, period = 60 }
 
+[[ratelimits]]
+name = "RL_OTP"          # 인증 문자 요청 (IP별·번호별 각각)
+namespace_id = "2704"
+simple = { limit = 3, period = 60 }
+
+[[ratelimits]]
+name = "RL_VERIFY"       # 인증번호 입력 시도 (IP별·인증 건별 각각)
+namespace_id = "2705"
+simple = { limit = 6, period = 60 }
+
 # 비밀값(대시보드 → Worker → 설정 → 변수 및 비밀 → 「암호화」로 추가, 이 파일에 적지 말 것):
 #   HOOK_SUBMIT, HOOK_LOOKUP  : 새로 발급한 Make 웹훅 주소
 #   TURNSTILE_SECRET          : Turnstile 비밀 키
+#   SESSION_SECRET (선택)     : 로그인 표 서명 키. 없으면 TURNSTILE_SECRET에서 만듦

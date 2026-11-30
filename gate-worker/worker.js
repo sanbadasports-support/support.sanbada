@@ -1,10 +1,22 @@
-// support.sanbada 접수·조회 문지기 Worker (공개용, 로그인 없음)
-// 홈페이지 → 이 Worker → Make 웹훅. Make 주소·접수 키는 Worker 비밀값에만 있고 공개 코드에는 없습니다.
-// - POST /submit : 사람 확인(Turnstile) + IP당 횟수 제한 → Make 접수 웹훅
-// - POST /lookup : a=serial(자동완성, 횟수 제한) / a=track(진행 조회, Turnstile + 더 엄격한 횟수 제한) → Make 조회 웹훅
-// 비밀값(대시보드 「암호화」): HOOK_SUBMIT, HOOK_LOOKUP, SUBMIT_KEY, TURNSTILE_SECRET
+// support.sanbada 접수·조회 문지기 Worker — 대리점 로그인 전용
+// 홈페이지 → 이 Worker → Make 웹훅. Make 주소는 Worker 비밀값에만 있고 공개 코드에는 없습니다.
+//
+// 로그인 (문자 6자리 코드, 로그인 유지 30일)
+// - POST /auth/start  : ph(휴대폰) 또는 hid(산바다 홈페이지 아이디) + ts(Turnstile)
+//                       → 먼데이 대리점리스트에서 대리점 찾기 → 등록 휴대폰으로 코드 문자 → ch(확인용 봉투) 돌려줌
+// - POST /auth/verify : ch + code (+ pick: 같은 번호에 매장이 여러 곳이면 고른 대리점 ID)
+//                       → tok(로그인 표, 30일) 돌려줌
+// - POST /auth/me     : tok → 로그인한 대리점 정보
+// 로그인 후 (tok 필수, 대리점은 자기 매장 건만)
+// - POST /submit      : 접수 (who=dealer, dealer=로그인 대리점으로 고정)
+// - POST /lookup      : a=serial(자동완성) / a=track(접수번호로 진행 조회, 자기 매장 건만) / a=mine(우리 매장 접수 목록)
+//
+// 비밀값(대시보드 「암호화」): HOOK_SUBMIT, HOOK_LOOKUP, TURNSTILE_SECRET, (선택) SESSION_SECRET
+// SESSION_SECRET이 없으면 TURNSTILE_SECRET에서 서명 키를 만듭니다. 바꾸면 모든 대리점이 다시 로그인해야 합니다.
 
 const MAX_BODY = 15 * 1024 * 1024; // 사진 6장(각 1600px JPEG) 넉넉히
+const OTP_TTL = 5 * 60;            // 인증번호 유효 5분
+const SES_TTL = 30 * 24 * 3600;    // 로그인 유지 30일
 
 export default {
   async fetch(req, env) {
@@ -26,36 +38,112 @@ export default {
     try { const raw = await req.text(); if (raw.length > MAX_BODY) return json({ ok: false, error: "사진 용량이 너무 커요." }, 413); form = new URLSearchParams(raw); }
     catch { return json({ ok: false, error: "잘못된 요청" }, 400); }
 
-    if (path === "/submit") {
-      if (!(await limit(env.RL_SUBMIT, ip))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
-      if (form.get("hp")) return json({ ok: true, no: "" }); // 자동 프로그램이 숨은 칸을 채운 경우: 조용히 버림
+    const key = await signKey(env);
+    if (!key) return json({ ok: false, error: "로그인 설정이 아직 안 됐어요." }, 500);
+
+    // ── 로그인 ──────────────────────────────────────────
+    if (path === "/auth/start") {
+      if (!(await limit(env.RL_OTP, ip))) return json({ ok: false, error: "인증 요청을 너무 많이 했어요. 1분 뒤 다시 해 주세요." }, 429);
       if (!(await human(env, form.get("ts"), ip))) return json({ ok: false, error: "사람 확인에 실패했어요. 새로고침 후 다시 해 주세요." }, 403);
-      form.delete("ts"); form.set("k", env.SUBMIT_KEY || "");
+      const ph = digits(form.get("ph"));
+      const hid = (form.get("hid") || "").trim();
+      if (!ph && !hid) return json({ ok: false, error: "휴대폰 번호를 입력해 주세요." });
+      if (ph && !isMobile(ph)) return json({ ok: false, error: "010으로 시작하는 휴대폰 번호를 입력해 주세요." });
+      if (hid && !/^[A-Za-z0-9._@-]{2,60}$/.test(hid)) return json({ ok: false, error: "홈페이지 아이디를 확인해 주세요." });
+      if (!(await limit(env.RL_OTP, "t:" + (ph || hid.toLowerCase())))) return json({ ok: false, error: "인증 요청을 너무 많이 했어요. 1분 뒤 다시 해 주세요." }, 429);
+
+      const forms = ph ? phoneForms(ph) : ["~", "~", "~"];
+      const r = await callMake(env.HOOK_LOOKUP, { a: "dealer", k: env.SUBMIT_KEY || "", p1: forms[0], p2: forms[1], p3: forms[2], h: hid || "~" });
+      const items = (r && r.ok && Array.isArray(r.items)) ? r.items : null;
+      if (!items) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 502);
+      if (!items.length) return json({ ok: false, error: ph ? "대리점 목록에 등록된 휴대폰 번호가 아니에요. 본사(02-555-5199)로 문의해 주세요." : "홈페이지 아이디와 연결된 대리점을 찾지 못했어요. 휴대폰 번호로 로그인해 주세요." });
+
+      // 문자 받을 번호: 입력한 휴대폰, 아이디로 왔으면 대리점에 등록된 휴대폰
+      let to = ph;
+      if (!to) { to = digits(cv(items[0], "m")); if (!isMobile(to)) return json({ ok: false, error: "대리점에 등록된 휴대폰 번호가 없어요. 휴대폰 번호로 로그인하거나 본사로 문의해 주세요." }); }
+      const dealers = items.slice(0, 8).map((it) => ({ i: String(it.id), n: String(it.name || "") }));
+
+      const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+      const s = await callMake(env.HOOK_LOOKUP, { a: "sms", k: env.SUBMIT_KEY || "", to, code });
+      if (!s || !s.ok) return json({ ok: false, error: "문자를 보내지 못했어요. 잠시 뒤 다시 해 주세요." }, 502);
+
+      const body = b64u(JSON.stringify({ t: to, d: dealers, e: now() + OTP_TTL }));
+      const ch = body + "." + (await hmac(key, "otp|" + body + "|" + code));
+      return json({ ok: true, ch, to: mask(to) });
+    }
+
+    if (path === "/auth/verify") {
+      const ch = form.get("ch") || "", code = digits(form.get("code"));
+      if (!(await limit(env.RL_VERIFY, ip))) return json({ ok: false, error: "너무 많이 시도했어요. 1분 뒤 다시 해 주세요." }, 429);
+      if (!(await limit(env.RL_VERIFY, "c:" + ch.slice(-24)))) return json({ ok: false, error: "너무 많이 시도했어요. 1분 뒤 다시 해 주세요." }, 429);
+      const [body, sig] = ch.split(".");
+      if (!body || !sig || code.length !== 6) return json({ ok: false, error: "인증번호 6자리를 입력해 주세요." });
+      if (!(await same(sig, await hmac(key, "otp|" + body + "|" + code)))) return json({ ok: false, error: "인증번호가 맞지 않아요." });
+      let p; try { p = JSON.parse(ub64u(body)); } catch { return json({ ok: false, error: "다시 인증해 주세요." }); }
+      if (!p || p.e < now()) return json({ ok: false, error: "인증 시간이 지났어요. 다시 받아 주세요." });
+      const list = Array.isArray(p.d) ? p.d : [];
+      let pick = list[0];
+      if (list.length > 1) {
+        const want = form.get("pick");
+        if (!want) return json({ ok: true, choose: list.map((d) => ({ id: d.i, name: d.n })) });
+        pick = list.find((d) => d.i === want);
+        if (!pick) return json({ ok: false, error: "매장을 다시 골라 주세요." });
+      }
+      if (!pick) return json({ ok: false, error: "다시 인증해 주세요." });
+      const tok = await issue(key, { i: pick.i, n: pick.n, t: p.t });
+      return json({ ok: true, tok, dealer: { id: pick.i, name: pick.n } });
+    }
+
+    // ── 여기부터 로그인 필수 ──────────────────────────────
+    const ses = await session(key, form.get("tok"));
+    if (path === "/auth/me") return ses ? json({ ok: true, dealer: { id: ses.i, name: ses.n } }) : json({ ok: false, login: true });
+    if (!ses) return json({ ok: false, login: true, error: "로그인이 필요해요." }, 401);
+
+    if (path === "/submit") {
+      if (!(await limit(env.RL_SUBMIT, "d:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
+      if (form.get("hp")) return json({ ok: true, no: "" }); // 자동 프로그램이 숨은 칸을 채운 경우: 조용히 버림
+      ["tok", "ts", "k", "name"].forEach((f) => form.delete(f));
+      form.set("who", "dealer"); form.set("dealer", ses.i); form.set("dealer_name", ses.n);
+      form.set("k", env.SUBMIT_KEY || "");
       return relay(env.HOOK_SUBMIT, form, cors);
     }
     if (path === "/lookup") {
       const a = form.get("a");
       if (a === "serial") {
-        if (!(await limit(env.RL_SERIAL, ip))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
+        if (!(await limit(env.RL_SERIAL, "d:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
         const q = (form.get("q") || "").trim();
         if (q.length < 3 || q.length > 30) return json({ ok: true, boards: [] });
         return relay(env.HOOK_LOOKUP, new URLSearchParams({ a, q }), cors);
       }
       if (a === "track") {
-        if (!(await limit(env.RL_TRACK, ip))) return json({ ok: false, error: "조회를 너무 많이 했어요. 1분 뒤 다시 해 주세요." }, 429);
-        if (!(await human(env, form.get("ts"), ip))) return json({ ok: false, error: "사람 확인에 실패했어요. 새로고침 후 다시 해 주세요." }, 403);
-        const no = (form.get("no") || "").trim(), ph = (form.get("ph") || "").trim();
-        if (!/^\d{6}-\d{2,3}$/.test(no) || !/^\d{4}$/.test(ph)) return json({ ok: true, found: false });
-        return relay(env.HOOK_LOOKUP, new URLSearchParams({ a, no, ph }), cors);
+        if (!(await limit(env.RL_TRACK, "d:" + ses.i))) return json({ ok: false, error: "조회를 너무 많이 했어요. 1분 뒤 다시 해 주세요." }, 429);
+        const no = (form.get("no") || "").trim();
+        if (!/^\d{6}-\d{2,3}$/.test(no)) return json({ ok: true, found: false });
+        return relay(env.HOOK_LOOKUP, new URLSearchParams({ a, no, dl: ses.i }), cors);
+      }
+      if (a === "mine") {
+        if (!(await limit(env.RL_TRACK, "d:" + ses.i))) return json({ ok: false, error: "조회를 너무 많이 했어요. 1분 뒤 다시 해 주세요." }, 429);
+        return relay(env.HOOK_LOOKUP, new URLSearchParams({ a, dl: ses.i }), cors);
       }
     }
     return json({ ok: false, error: "없는 주소" }, 404);
   },
 };
 
-async function limit(rl, ip) {
+// ── 도우미 ──────────────────────────────────────────────
+const now = () => Math.floor(Date.now() / 1000);
+const digits = (v) => String(v || "").replace(/\D/g, "");
+const isMobile = (p) => /^01[016789]\d{7,8}$/.test(p);
+const cv = (it, id) => { const c = (it && (it[id] || (it.c || []).find((x) => x.id === id))) || null; return Array.isArray(c) ? (c[0] && c[0].text) || "" : (c && c.text) || ""; };
+function phoneForms(p) { // 먼데이에 「010-1234-5678」「01012345678」 두 형식이 섞여 있음
+  const a = p.slice(0, 3), b = p.slice(3, p.length - 4), c = p.slice(-4);
+  return [p, `${a}-${b}-${c}`, `${a} ${b} ${c}`];
+}
+function mask(p) { return p.slice(0, 3) + "-****-" + p.slice(-4); }
+
+async function limit(rl, k) {
   if (!rl) return true; // 횟수 제한 설정 전에는 통과(배포 직후 대비)
-  const { success } = await rl.limit({ key: ip });
+  const { success } = await rl.limit({ key: k });
   return success;
 }
 
@@ -70,9 +158,37 @@ async function human(env, token, ip) {
   return d.success === true;
 }
 
+async function callMake(hook, data) {
+  if (!hook) return null;
+  try {
+    const r = await fetch(hook, { method: "POST", body: new URLSearchParams(data) });
+    return await r.json();
+  } catch { return null; }
+}
+
 async function relay(hook, form, cors) {
   if (!hook) return new Response(JSON.stringify({ ok: false, error: "웹훅 주소가 설정되지 않았어요." }), { status: 500, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
   const r = await fetch(hook, { method: "POST", body: form });
   const h = new Headers({ ...cors, "Content-Type": r.headers.get("Content-Type") || "application/json; charset=utf-8", "Cache-Control": "no-store" });
   return new Response(r.body, { status: r.status, headers: h });
 }
+
+// 서명(HMAC-SHA256)
+const enc = new TextEncoder();
+async function signKey(env) {
+  const base = env.SESSION_SECRET || (env.TURNSTILE_SECRET ? "sanbada-session|" + env.TURNSTILE_SECRET : "");
+  if (!base) return null;
+  return crypto.subtle.importKey("raw", enc.encode(base), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+}
+async function hmac(key, msg) { return b64uBytes(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(msg)))); }
+async function same(a, b) { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
+async function issue(key, data) { const body = b64u(JSON.stringify({ ...data, e: now() + SES_TTL })); return body + "." + (await hmac(key, "ses|" + body)); }
+async function session(key, tok) {
+  if (!tok) return null;
+  const [body, sig] = String(tok).split(".");
+  if (!body || !sig || !(await same(sig, await hmac(key, "ses|" + body)))) return null;
+  try { const p = JSON.parse(ub64u(body)); return p && p.e > now() && /^\d{6,15}$/.test(p.i) ? p : null; } catch { return null; }
+}
+function b64uBytes(u8) { let s = ""; u8.forEach((b) => (s += String.fromCharCode(b))); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function b64u(str) { return b64uBytes(enc.encode(str)); }
+function ub64u(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const bin = atob(s); return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))); }

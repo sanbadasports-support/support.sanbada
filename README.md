@@ -104,3 +104,14 @@ Make가 하는 일: A/S 보드(18437777836) 「① 신규접수」에 항목 생
 - 구조: 홈페이지 → `gate-worker`(Cloudflare Worker, 로그인 없음) → Make. 접수와 진행 조회는 Turnstile(사람 확인) 필수, IP당 1분 횟수 제한(접수 3·조회 8·시리얼 자동완성 40), 허용 사이트(Origin)만 받음, 숨은 칸(hp)이 채워진 요청은 버림.
 - 켜는 순서: ① gate-worker 배포(루트 디렉터리 `gate-worker`) ② Turnstile 위젯 만들기(도메인 support.sanbadasports.co.kr, sanbadasports-support.github.io) ③ Worker 비밀값 HOOK_SUBMIT·HOOK_LOOKUP·SUBMIT_KEY·TURNSTILE_SECRET ④ index.html CONFIG의 GATE·TURNSTILE_SITEKEY 채우기 ⑤ 시험 후 Make 웹훅을 새로 발급해 Worker 비밀값만 바꾸고, CONFIG의 HOOK_SUBMIT·HOOK_LOOKUP·KEY는 지움.
 - GATE·TURNSTILE_SITEKEY가 비어 있으면 예전처럼 Make로 바로 보냄(지금 상태).
+
+## 대리점 로그인 (2026-11-30)
+- 접수·진행 조회·시리얼 검색은 **로그인한 대리점만** 쓸 수 있습니다. 안내 글(FAQ·브랜드)은 공개.
+- 로그인: 먼데이 「대리점리스트」(18408936024)의 휴대폰번호·매장번호 또는 「홈페이지 아이디」로 대리점을 찾고, 등록 휴대폰으로 6자리 문자(솔라피, Make 경유)를 보냄 → 맞으면 30일짜리 로그인 표(서명값)를 브라우저에 보관.
+- 산바다 홈페이지(고도몰) 버튼은 `https://support.sanbadasports.co.kr/?hid=<홈페이지 아이디>#apply` 로 보내면 아이디로 대리점을 찾아 그 매장 휴대폰으로 인증 문자를 보냄(아이디만으로는 들어올 수 없음).
+- 대리점은 자기 매장 건만 봅니다: 진행 조회는 A/S 보드 「대리점(목록 연결)」이 로그인 대리점과 같을 때만, 「우리 매장 접수 목록」은 최근 30건.
+- 접수는 문지기가 who=dealer, dealer=로그인 대리점으로 고정해서 Make에 넘김(화면 값 무시).
+- 문지기 경로: `/auth/start`(ph 또는 hid + Turnstile) → `/auth/verify`(ch + code [+ pick]) → 이후 모든 요청에 `tok`.
+- Make 조회 시나리오 7183230 경로: serial / track(dl) / mine(dl) / dealer(k) / sms(k, to, code — 문구 고정).
+- 횟수 제한: 인증 문자 IP·번호별 1분 3회, 인증번호 입력 IP·건별 1분 6회, 접수는 대리점별 1분 3회.
+- 로그인을 모두 풀려면 Worker 비밀값 SESSION_SECRET을 새로 넣거나 바꾸면 됩니다(없으면 TURNSTILE_SECRET에서 만듦).
