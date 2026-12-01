@@ -218,6 +218,8 @@ const CONTENT={
   heroTitle:"무엇을 도와드릴까요?",
   heroText:"제품을 고르면 자주 생기는 문제와 해결 방법을 먼저 보여 드려요. 해결이 안 되면 바로 A/S를 접수할 수 있어요.",
   dealerFinder:"https://www.sanbadasports.co.kr/service/shop_list.php",
+  kakaoChat:"https://pf.kakao.com/_xoVIFV/chat",
+  kakaoHours:"평일 10:00~17:00",
   /* 화면 안내 문구 — 먼데이 「지원사이트 콘텐츠」 ① 설정 그룹의 「설정 키」와 같은 이름 */
   ctaTitle:"해결되지 않았나요?",
   ctaText:"사진과 증상을 올려 주시면 담당자가 확인 후 알림톡으로 안내해 드려요.",
@@ -293,7 +295,7 @@ async function loadData(){
       BRANDS.sort((a,b)=>(a.order??99)-(b.order??99))}
   }
   const n=document.getElementById("notice");if(CONTENT.notice){n.textContent=CONTENT.notice;n.hidden=false}
-  document.getElementById("foot").innerHTML=`${esc(`산바다스포츠 기술팀 · ${CONTENT.address} · 대표 ${CONTENT.phone} · ${CONTENT.hours}`)} · <a href="#privacy"><b>개인정보 처리방침</b></a>`;
+  document.getElementById("foot").innerHTML=`${esc(`산바다스포츠 기술팀 · ${CONTENT.address} · 대표 ${CONTENT.phone} · ${CONTENT.hours}`)} · <a href="${esc(CONTENT.kakaoChat)}" target="_blank" rel="noopener"><b>카카오톡 1:1 상담하기</b></a> (${esc(CONTENT.kakaoHours)}) · <a href="#privacy"><b>개인정보 처리방침</b></a>`;
 }
 
 const $=s=>document.querySelector(s);
@@ -320,10 +322,10 @@ function home(){
   </section>
   <section class="sec wrap"><h2>어떻게 도와드릴까요?</h2>
     <div class="ways">
-      <div class="way"><h3>온라인 A/S 접수</h3><p>사진과 증상을 올리면 접수번호가 바로 나오고, 진행 상황은 알림톡으로 알려 드려요.</p><a class="btn small" href="#apply">접수 시작</a></div>
+      <div class="way"><h3>온라인 A/S 접수</h3><p>위 「제품별 지원」에서 제품을 골라 자주 발생하는 문제를 먼저 확인한 뒤 접수해 주세요. 접수번호가 바로 나오고, 진행 상황은 알림톡으로 알려 드려요.</p></div>
       <div class="way"><h3>진행 조회</h3><p>대리점 로그인 후 우리 매장 접수 건이 지금 어디까지 진행됐는지 확인해요.</p><a class="btn small ghost" href="#track">조회하기</a></div>
       <div class="way"><h3>가까운 대리점</h3><p>진단이 필요한 증상은 가까운 취급 대리점에서 먼저 보는 게 가장 빨라요.</p><a class="btn small ghost" href="${esc(CONTENT.dealerFinder)}" target="_blank" rel="noopener">대리점 찾기</a></div>
-      <div class="way"><h3>카카오톡 상담</h3><p>접수 전에 궁금한 점은 카카오톡 채널 「산바다스포츠기술팀」으로 물어보세요.</p><span class="hint">${esc(CONTENT.hours)}</span></div>
+      <div class="way"><h3>카카오톡 상담</h3><p>접수 전에 궁금한 점은 카카오톡 채널 「산바다스포츠 기술팀」으로 물어보세요.</p><a class="btn small ghost" href="${esc(CONTENT.kakaoChat)}" target="_blank" rel="noopener">카톡 상담하기</a><span class="hint" style="display:block;margin-top:8px">상담 시간 ${esc(CONTENT.kakaoHours)}</span></div>
     </div>
   </section>
   <section class="sec wrap"><h2>자주 묻는 질문</h2><div class="faq">${FAQ.filter(f=>!f.b.length).map(f=>faqItem(f)).join("")}</div></section>`;
@@ -559,7 +561,7 @@ async function submit(){
     if(needLogin(r)){sending=false;return}
     throw new Error("bad")}
   catch(e){sending=false;go.disabled=false;go.textContent="다시 접수하기";tsReset("ts-apply");
-    $("#err").innerHTML=`접수를 보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속 안 되면 ${esc(CONTENT.phone)} 또는 카카오톡 채널로 알려 주세요.`;}
+    $("#err").innerHTML=`접수를 보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. 계속 안 되면 ${esc(CONTENT.phone)} 또는 <a href="${esc(CONTENT.kakaoChat)}" target="_blank" rel="noopener">카카오톡 1:1 상담</a>으로 알려 주세요.`;}
 }
 function done(no){
   sending=false;
@@ -651,7 +653,7 @@ function morePage(no){
     <form class="card" id="mf" novalidate><h2>추가 자료 올리기</h2><p class="sub">접수번호 <b class="mono">${esc(no)}</b> · <b>${esc(ME.name)}</b> 접수 건에 바로 붙어요. 담당자에게 알림이 가요.</p>
       <div class="field"><label>보내는 자료</label><div class="chips" id="mk">${KINDS.map(k=>`<button type="button" class="chip" aria-pressed="false" data-k="${k}">${k}</button>`).join("")}</div></div>
       <div class="field"><label for="m-ph">사진 (최대 6장)</label><input id="m-ph" type="file" accept="image/*" multiple><p class="hint" id="m-phn">사진은 자동으로 줄여서 보내요.</p></div>
-      <div class="field"><label for="m-fx">영상·PDF 등 파일 1개 (선택, 7MB까지)</label><input id="m-fx" type="file" accept="video/*,.pdf,.heic,.zip,.xlsx,.xls,.docx"><p class="hint">7MB가 넘는 영상은 카카오톡 채널 1:1 상담으로 보내 주세요.</p></div>
+      <div class="field"><label for="m-fx">영상·PDF 등 파일 1개 (선택, 7MB까지)</label><input id="m-fx" type="file" accept="video/*,.pdf,.heic,.zip,.xlsx,.xls,.docx"><p class="hint">7MB가 넘는 영상은 카카오톡 채널 <a href="${esc(CONTENT.kakaoChat)}" target="_blank" rel="noopener">1:1 상담하기</a>로 보내 주세요. (${esc(CONTENT.kakaoHours)})</p></div>
       <div class="field"><label for="m-memo">설명 (선택)</label><textarea id="m-memo" rows="4" maxlength="1000" placeholder="요청받은 내용이나 바로잡을 내용을 적어 주세요. (예: 시리얼 TE14640 → TE14646) 처음 접수 내용은 그대로 두고 기록으로 덧붙여요."></textarea></div>
       <button class="btn" type="submit" id="mgo">보내기</button><div class="err" id="merr" role="alert"></div></form></div>`;
   (async()=>{let r;try{r=await post(CONFIG.GATE+"/lookup",{a:"track",no,tok:TOK()})}catch(x){r=null}
