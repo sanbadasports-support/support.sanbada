@@ -350,7 +350,7 @@ function brand(id){
     body=`<div class="chips" role="group" aria-label="증상 분류"><button class="chip" data-cat="" aria-pressed="${!brandCat}">전체</button>${cats.map(c=>`<button class="chip" data-cat="${c.id}" aria-pressed="${brandCat===c.id}">${c.name}</button>`).join("")}</div>
       <div class="faq">${list.length?list.map(f=>faqItem(f)).join(""):`<p class="hint" style="padding:14px 0">이 분류에는 아직 안내가 없어요. 바로 접수해 주시면 담당자가 확인해 드려요.</p>`}</div>`;
   }else if(brandTab==="serial"){
-    body=b.img?`<p style="margin-top:0">접수할 때 시리얼(프레임) 번호 사진이 꼭 필요해요. 아래 위치에서 찾아 주세요.</p><div class="serialimg"><img src="img/serial-${b.id}.jpg" alt="${esc(b.name)} 시리얼 번호 위치 안내" loading="lazy"></div>`
+    body=b.img?`<p style="margin-top:0">워런티 접수에는 시리얼(프레임) 번호와 사진이 꼭 필요해요. 아래 위치에서 찾아 주세요.</p><div class="serialimg"><img src="img/serial-${b.id}.jpg" alt="${esc(b.name)} 시리얼 번호 위치 안내" loading="lazy"></div>`
       :`<div class="note">가민·Tacx 제품은 기기 뒷면 라벨 또는 설정 메뉴의 「기기 정보」에서 시리얼 번호를 확인할 수 있어요.</div>`;
   }else{
     body=`<div class="docs">${(b.docs||[]).map(d=>{const t=typeof d==="string"?d:d.t,u=typeof d==="string"?"":(d.u||"");
@@ -408,9 +408,9 @@ function apply(bid){
     const cats=catsFor(b);
     const tips=F.cat?faqFor(F.brand,F.cat).slice(0,3):[];
     html=`<h2>제품과 증상</h2><p class="sub">${b?esc(b.name):"Tacx"} 제품 정보를 알려 주세요.</p>
-      <div class="field"><label for="f-serial">프레임(시리얼) 번호${F.serialByPhoto?"":'<span class="req">*</span>'}</label>
+      <div class="field"><label for="f-serial">프레임(시리얼) 번호${F.kind==="warranty"&&!F.serialByPhoto?'<span class="req">*</span>':""}</label>
         <div class="ac"><input id="f-serial" class="mono" type="text" value="${esc(F.serial)}" placeholder="예: TE14640" autocomplete="off" ${F.serialByPhoto?"disabled":""}><div id="sl" class="dealer-list" hidden></div></div>
-        <span class="hint" id="s-hint">${F.product?`선택한 제품: <b>${esc(F.product)}</b>`:tx("serialHint")}</span>
+        <span class="hint" id="s-hint">${F.product?`선택한 제품: <b>${esc(F.product)}</b>`:tx("serialHint")+(F.kind==="warranty"?"":" 일반 A/S는 몰라도 접수할 수 있어요.")}</span>
         <label class="check" style="margin-top:6px"><input id="f-byphoto" type="checkbox" ${F.serialByPhoto?"checked":""}><span>${tx("serialByPhoto")}</span></label>
         ${b&&b.img?`<details><summary class="hint" style="cursor:pointer">시리얼 번호는 어디에 있나요?</summary><div class="serialimg" style="margin-top:8px"><img src="img/serial-${b.id}.jpg" alt="${esc(b.name)} 시리얼 위치"></div></details>`:""}</div>
       <div class="field"><label for="f-model">모델명${F.product||F.serialByPhoto?"":'<span class="req">*</span>'}</label><input id="f-model" type="text" value="${esc(F.model)}" placeholder="예: Synapse Carbon 3, P40, SES 4.5"><span class="hint">${tx("modelHint")}</span></div>
@@ -449,7 +449,7 @@ function apply(bid){
     const tsBox="";
     html=`<h2>접수 내용 확인</h2><p class="sub">맞는지 확인하고 접수해 주세요.</p>
       <dl class="review">${row("접수처",{consumer:"소비자",dealer:"대리점",hq:"본사 직영"}[F.who])}${row("구분",F.kind==="warranty"?"워런티":"일반 A/S")}
-      ${row("브랜드",b?b.name:"Tacx")}${row("모델",F.model||F.product)}<dt>시리얼 번호</dt><dd class="mono">${F.serial?esc(F.serial):F.serialByPhoto?"<span class='hint'>사진으로 확인</span>":""}</dd>${row("구매일",F.buy)}
+      ${row("브랜드",b?b.name:"Tacx")}${row("모델",F.model||F.product)}<dt>시리얼 번호</dt><dd class="mono">${F.serial?esc(F.serial):F.serialByPhoto?"<span class='hint'>사진으로 확인</span>":"<span class='hint'>없음</span>"}</dd>${row("구매일",F.buy)}
       ${row("문제 분류",(CATS.find(c=>c.id===F.cat)||{}).name)}${row("증상",F.symptom)}${row("사진",ph?ph+"장":"")}
       ${F.who==="dealer"?row("대리점",F.dealerName+(F.staff?" ("+F.staff+")":"")):""}${row(F.who==="consumer"?"성함":"소비자 성함",F.who==="consumer"?F.name:F.cname)}${row("연락처",F.phone)}${row("이메일",F.email)}</dl>${tsBox}`;
   }
@@ -477,7 +477,7 @@ function check(){
   const w=F.kind==="warranty";
   if(step===0){if(!F.who)return"접수처를 골라 주세요.";if(!F.kind)return"접수 구분을 골라 주세요.";if(!F.brand)return"브랜드를 골라 주세요.";if(F.who==="consumer"&&F.brand!=="tacx")return"소비자 직접 접수는 Tacx만 가능해요. 다른 브랜드는 대리점에서 접수해 주세요."}
   if(step===1){
-    if(!F.serial&&!F.serialByPhoto)return"시리얼 번호를 적어 주세요. 못 찾겠으면 「번호를 못 찾겠어요」를 눌러 사진으로 올려 주세요.";
+    if(w&&!F.serial&&!F.serialByPhoto)return"워런티 접수는 시리얼 번호가 필요해요. 못 찾겠으면 「번호를 못 찾겠어요」를 눌러 사진으로 올려 주세요.";
     if(F.serial&&!/^[A-Za-z0-9\-\/ ]{3,40}$/.test(F.serial))return"시리얼 번호는 영문과 숫자로만 적어 주세요.";
     if(!F.model&&!F.product&&!F.serialByPhoto)return"모델명을 적어 주세요.";
     if(w&&!F.buy)return"워런티 접수는 구매일이 필요해요.";if(!F.cat)return"문제 분류를 골라 주세요.";if(F.symptom.length<5)return"증상을 조금 더 자세히 적어 주세요."}
