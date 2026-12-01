@@ -561,7 +561,7 @@ function bindApply(){
     if(step<4){step++;apply();scrollTo(0,0)}else submit()};
 }
 async function submit(){
-  sending=true;const go=$("#go");go.disabled=true;go.textContent="접수하는 중… (15초쯤 걸려요)";$("#err").textContent="";
+  sending=true;const go=$("#go");go.disabled=true;go.textContent="접수하는 중… (5~10초쯤 걸려요)";$("#err").textContent="";
   const brandId=F.brand==="tacx"?"tacx":F.brand;
   const data={k:CONFIG.KEY,hp:F.hp||"",who:F.who,kind:F.kind,brand:brandId,model:F.model||F.product,serial:F.serial,buy:F.buy,
     cat:(CATS.find(c=>c.id===F.cat)||{}).name||"기타",symptom:F.symptom,name:F.name,dealer:F.dealer,dealer_name:F.dealerName,staff:F.staff,cname:F.cname,
