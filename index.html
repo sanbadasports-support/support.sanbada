@@ -127,8 +127,7 @@ textarea{min-height:110px;resize:vertical}
 .tips ul{margin:0;padding-left:18px;font-size:14px}
 .nav-btns{display:flex;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
 .err{color:var(--warn);font-size:14px;min-height:1.4em;margin-top:4px}
-.consent{font-size:13px;color:var(--muted);background:var(--soft);border-radius:10px;padding:0 14px;max-height:0;overflow:hidden;transition:max-height .2s}
-.consent.open{max-height:300px;overflow:auto;margin-bottom:10px;padding:12px 14px}
+.consent{font-size:13px;line-height:1.6;color:var(--muted);background:var(--soft);border-radius:10px;padding:12px 14px;max-height:220px;overflow:auto;margin-bottom:8px}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:15px}
 .check input{width:20px;height:20px;margin-top:3px;accent-color:var(--accent)}
 .review{display:grid;grid-template-columns:130px 1fr;gap:8px 16px;font-size:15px}
@@ -438,9 +437,9 @@ function apply(bid){
       <div class="field"><label for="f-phone">${c?"연락처":"소비자 연락처"}${c?'<span class="req">*</span>':""}</label><input id="f-phone" type="tel" inputmode="numeric" value="${esc(F.phone)}" placeholder="010-0000-0000" autocomplete="tel"></div>
       <div class="field"><label for="f-email">이메일</label><input id="f-email" type="email" value="${esc(F.email)}" placeholder="선택 항목" autocomplete="email"></div>
       <div class="consent" id="ctext">${CONTENT.consent}</div>
-      <label class="check"><input id="f-agree" type="checkbox" ${F.agree?"checked":""}><span>[필수] 개인정보 수집·이용에 동의합니다<span class="req">*</span> <a href="#" id="cshow">내용 보기</a></span></label>
-      <div class="consent" id="ctext2" style="margin-top:10px">${CONTENT.consentAbroad||""}</div>
-      <label class="check" style="margin-top:8px"><input id="f-agree2" type="checkbox" ${F.agree2?"checked":""}><span>[필수] 개인정보 국외 이전(미국 등)에 동의합니다<span class="req">*</span> <a href="#" id="cshow2">내용 보기</a></span></label>
+      <label class="check"><input id="f-agree" type="checkbox" ${F.agree?"checked":""}><span>[필수] 개인정보 수집·이용에 동의합니다<span class="req">*</span></span></label>
+      <div class="consent" id="ctext2" style="margin-top:16px">${CONTENT.consentAbroad||""}</div>
+      <label class="check" style="margin-top:8px"><input id="f-agree2" type="checkbox" ${F.agree2?"checked":""}><span>[필수] 개인정보 국외 이전(미국 등)에 동의합니다<span class="req">*</span></span></label>
       <p class="hint" style="margin-top:10px">처리업무 위탁: monday.com(기록 보관), Make(접수 자동화), Cloudflare(보안), Google(메일), 솔라피·카카오(알림톡·문자) · <a href="#privacy" target="_blank">개인정보 처리방침</a></p>
       <input type="text" id="f-hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">`;
   }else{
@@ -527,8 +526,6 @@ function bindApply(){
   app.querySelectorAll("[data-photo]").forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;save();
     const lab=inp.closest(".drop");lab.querySelector(".x").textContent="줄이는 중…";
     try{F.photos[inp.dataset.photo]=await shrink(f);apply()}catch(e){$("#err").textContent=e.message;lab.querySelector(".x").textContent="다시 올리기"}});
-  const cs=$("#cshow"); if(cs)cs.onclick=e=>{e.preventDefault();$("#ctext").classList.toggle("open")};
-  const cs2=$("#cshow2"); if(cs2)cs2.onclick=e=>{e.preventDefault();$("#ctext2").classList.toggle("open")};
   const bp=$("#f-byphoto"); if(bp)bp.onchange=()=>{save();F.serialByPhoto=bp.checked;if(bp.checked){F.serial="";F.product=""}apply()};
   const si=$("#f-serial"); if(si){const box=$("#sl");
     si.oninput=()=>{F.product="";$("#s-hint").textContent="3자 이상 넣으면 등록된 제품 번호를 찾아 드려요.";clearTimeout(serialTimer);const q=si.value.trim();
