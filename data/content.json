@@ -274,7 +274,7 @@
   {
    "id": "aveo",
    "name": "AVEO",
-   "kind": "기타 브랜드",
+   "kind": "선글라스",
    "docs": [],
    "order": 21
   },
@@ -288,7 +288,7 @@
   {
    "id": "readygo",
    "name": "ReadyGo",
-   "kind": "기타 브랜드",
+   "kind": "후미등 · 멀티툴",
    "docs": [],
    "order": 23
   }
