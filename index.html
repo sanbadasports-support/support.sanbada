@@ -244,16 +244,29 @@ const CONTENT={
 };
 
 const BRANDS=[
- {id:"cannondale",name:"Cannondale",kind:"로드 · MTB · 전기자전거",ebike:true,img:1,docs:["모델별 사용 설명서 (PDF)","전기자전거 배터리 충전·보관 안내","레프티 포크 정비 주기 안내"]},
- {id:"birdy",name:"Birdy",kind:"폴딩",fold:true,img:1,docs:["접기·펴기 방법 (영상)","정기 점검 체크리스트"]},
- {id:"strida",name:"Strida",kind:"폴딩",fold:true,img:1,docs:["접기·펴기 방법 (영상)","벨트 장력 조절 안내","타이어·튜브 규격표"]},
- {id:"carryme",name:"Carry Me",kind:"폴딩",fold:true,img:1,docs:["접기·펴기 방법 (영상)","사용 설명서 (PDF)"]},
- {id:"besv",name:"BESV",kind:"전기자전거",ebike:true,img:1,docs:["사용 설명서 (PDF)","배터리 충전·보관 안내","디스플레이 에러 코드표"]},
- {id:"enve",name:"ENVE",kind:"휠 · 프레임 · 부품",wheel:true,img:1,docs:["튜브리스 장착 가이드","권장 타이어 공기압표","워런티 증빙 서류 안내"]},
- {id:"chapter2",name:"Chapter2",kind:"로드 프레임",img:1,docs:["프레임 조립 토크표","사용 설명서 (PDF)"]},
- {id:"linku",name:"LINK U",kind:"자전거",img:1,docs:["사용 설명서 (PDF)"]},
- {id:"reach",name:"Reach",kind:"자전거",img:1,docs:["사용 설명서 (PDF)"]},
- {id:"garmin",name:"GARMIN · Tacx",kind:"사이클링 컴퓨터 · 스마트 트레이너",tacx:true,img:0,docs:["Tacx 트레이너 캘리브레이션 방법","펌웨어 업데이트 방법"]}
+ {id:"cannondale",name:"Cannondale",kind:"로드 · MTB · 전기자전거",ebike:true,img:1,docs:["모델별 사용 설명서 (PDF)","전기자전거 배터리 충전·보관 안내","레프티 포크 정비 주기 안내"],order:1},
+ {id:"birdy",name:"Birdy",kind:"폴딩",fold:true,img:1,docs:["접기·펴기 방법 (영상)","정기 점검 체크리스트"],order:2},
+ {id:"besv",name:"BESV",kind:"전기자전거",ebike:true,img:1,docs:["사용 설명서 (PDF)","배터리 충전·보관 안내","디스플레이 에러 코드표"],order:3},
+ {id:"linku",name:"LINK U",kind:"자전거",img:1,docs:["사용 설명서 (PDF)"],order:4},
+ {id:"strida",name:"Strida",kind:"폴딩",fold:true,img:1,docs:["접기·펴기 방법 (영상)","벨트 장력 조절 안내","타이어·튜브 규격표"],order:5},
+ {id:"enve",name:"ENVE",kind:"휠 · 프레임 · 부품",wheel:true,img:1,docs:["튜브리스 장착 가이드","권장 타이어 공기압표","워런티 증빙 서류 안내"],order:6},
+ {id:"santacruz",name:"Santa Cruz",kind:"MTB · 전기 MTB",ebike:true,img:0,docs:[],order:7},
+ {id:"reserve",name:"Reserve",kind:"휠",wheel:true,img:0,docs:[],order:8},
+ {id:"nimbl",name:"nimbl",kind:"사이클 슈즈",img:0,docs:[],order:9},
+ {id:"garmin",name:"GARMIN · Tacx",kind:"사이클링 컴퓨터 · 스마트 트레이너",tacx:true,img:0,docs:["Tacx 트레이너 캘리브레이션 방법","펌웨어 업데이트 방법"],order:10},
+ {id:"sena",name:"SENA",kind:"스마트 헬멧 · 통신기",img:0,docs:[],order:11},
+ {id:"zwift",name:"ZWIFT",kind:"스마트 트레이너 · 인도어",img:0,docs:[],order:12},
+ {id:"brooks",name:"Brooks England",kind:"안장 · 가방",img:0,docs:[],order:13},
+ {id:"crankbrothers",name:"Crankbrothers",kind:"페달 · 공구 · 부품",img:0,docs:[],order:14},
+ {id:"magicshine",name:"MAGIC SHINE",kind:"라이트",img:0,docs:[],order:15},
+ {id:"reach",name:"Reach",kind:"자전거",img:1,docs:["사용 설명서 (PDF)"],order:16},
+ {id:"carryme",name:"Carry Me",kind:"폴딩",fold:true,img:1,docs:["접기·펴기 방법 (영상)","사용 설명서 (PDF)"],order:17},
+ {id:"dynaplug",name:"Dynaplug",kind:"튜브리스 펑크 수리",img:0,docs:[],order:18},
+ {id:"chapter2",name:"Chapter2",kind:"로드 프레임",img:1,docs:["프레임 조립 토크표","사용 설명서 (PDF)"],order:19},
+ {id:"bikecare",name:"바이크케어",kind:"관리 용품",img:0,docs:[],order:20},
+ {id:"aveo",name:"AVEO",kind:"기타 브랜드",img:0,docs:[],order:21},
+ {id:"fabric",name:"Fabric",kind:"안장 · 그립",img:0,docs:[],order:22},
+ {id:"readygo",name:"ReadyGo",kind:"기타 브랜드",img:0,docs:[],order:23}
 ];
 const CATS=[
  {id:"frame",name:"프레임·도장"},{id:"drive",name:"변속·브레이크"},{id:"wheel",name:"휠·타이어"},
@@ -350,10 +363,11 @@ function brand(id){
       <div class="faq">${list.length?list.map(f=>faqItem(f)).join(""):`<p class="hint" style="padding:14px 0">이 분류에는 아직 안내가 없어요. 바로 접수해 주시면 담당자가 확인해 드려요.</p>`}</div>`;
   }else if(brandTab==="serial"){
     body=b.img?`<p style="margin-top:0">워런티 접수에는 시리얼(프레임) 번호와 사진이 꼭 필요해요. 아래 위치에서 찾아 주세요.</p><div class="serialimg"><img src="img/serial-${b.id}.jpg" alt="${esc(b.name)} 시리얼 번호 위치 안내" loading="lazy"></div>`
-      :`<div class="note">가민·Tacx 제품은 기기 뒷면 라벨 또는 설정 메뉴의 「기기 정보」에서 시리얼 번호를 확인할 수 있어요.</div>`;
+      :b.tacx?`<div class="note">가민·Tacx 제품은 기기 뒷면 라벨 또는 설정 메뉴의 「기기 정보」에서 시리얼 번호를 확인할 수 있어요.</div>`
+      :`<div class="note">제품 본체 라벨이나 포장 상자에 적힌 시리얼(제품) 번호를 확인해 주세요. 찾기 어려우면 접수할 때 「번호를 못 찾겠어요」를 누르고 사진으로 올려 주시면 돼요.</div>`;
   }else{
     body=`<div class="docs">${(b.docs||[]).map(d=>{const t=typeof d==="string"?d:d.t,u=typeof d==="string"?"":(d.u||"");
-        return u&&/^https?:\/\//.test(u)?`<a class="doc" href="${esc(u)}" target="_blank" rel="noopener"><div>${esc(t)}</div><span>열기 ↗</span></a>`:`<div class="doc"><div>${esc(t)}</div><span>자료 준비 중</span></div>`}).join("")}</div>`;
+        return u&&/^https?:\/\//.test(u)?`<a class="doc" href="${esc(u)}" target="_blank" rel="noopener"><div>${esc(t)}</div><span>열기 ↗</span></a>`:`<div class="doc"><div>${esc(t)}</div><span>자료 준비 중</span></div>`}).join("")}</div>`+((b.docs||[]).length?"":`<p class="hint">자료를 준비하고 있어요. 필요한 자료는 카카오톡 <a href="${esc(CONTENT.kakaoChat)}" target="_blank" rel="noopener">1:1 상담하기</a>로 요청해 주세요.</p>`);
   }
   app.innerHTML=`<div class="wrap">
     <div class="crumb"><a href="#home">지원 홈</a> › ${esc(b.name)}</div>
@@ -387,7 +401,7 @@ let F,step,sending=false;
 function resetForm(bid){F={who:"dealer",kind:"",brand:bid||"",model:"",serial:"",product:"",serialByPhoto:false,buy:"",cat:"",symptom:"",photos:{},name:"",dealer:ME?ME.id:"",dealerName:ME?ME.name:"",staff:ME&&ME.staff?ME.staff:"",cname:"",phone:"",email:"",agree:false,agree2:false};step=0}
 resetForm();
 const PHOTO_SLOTS=[["whole","제품 전체"],["serial","시리얼 번호"],["issue","문제 부위 1"],["issue2","문제 부위 2"],["issue3","문제 부위 3"],["receipt","구매 영수증"]];
-function needPhotos(){const n=[];if(F.kind==="warranty")n.push("whole","serial","issue","receipt");else if(F.serialByPhoto)n.push("serial");return n}
+function needPhotos(){return F.kind==="warranty"?["whole","serial","issue","receipt"]:[]}
 function apply(bid){
   if(bid!==undefined&&bid!==F.brand&&step===0)F.brand=bid;
   if(F.who==="consumer"&&F.brand&&F.brand!=="tacx")F.brand="tacx";
@@ -421,7 +435,7 @@ function apply(bid){
     const need=needPhotos();
     const slot=(k,t)=>{const p=F.photos[k];const nd=need.includes(k);return `<label class="drop ${p?"has":""}" data-slot="${k}"><input type="file" accept="image/*" data-photo="${k}">${p?`<img src="data:image/jpeg;base64,${p}" alt="">`:""}<b>${t}${nd?'<span class="req">*</span>':""}</b><span class="x">${p?"바꾸기":"눌러서 올리기"}</span></label>`};
     const w=F.kind==="warranty";
-    html=`<h2>사진</h2><p class="sub">${tx(w?"photoWarranty":F.serialByPhoto?"photoSerial":"photoDefault")}</p>
+    html=`<h2>사진</h2><p class="sub">${tx(w?"photoWarranty":"photoDefault")}${!w&&F.serialByPhoto?" 시리얼 번호 사진이 있으면 함께 올려 주세요.":""}</p>
       <div class="photos">${PHOTO_SLOTS.filter(([k])=>k!=="receipt"||true).map(([k,t])=>slot(k,t)).join("")}</div>
       <p class="hint" style="margin-top:10px">${tx("photoNote")}</p>
       ${F.brand==="enve"?`<div class="note warn" style="margin-top:14px">${tx("enveReceipt")}</div>`:""}
@@ -482,7 +496,7 @@ function check(){
     if(w&&!F.buy)return"워런티 접수는 구매일이 필요해요.";if(!F.cat)return"문제 분류를 골라 주세요.";if(F.symptom.length<5)return"증상을 조금 더 자세히 적어 주세요."}
   if(step===2){const miss=needPhotos().filter(k=>!F.photos[k]);
     if(miss.length){miss.forEach(k=>{const e=document.querySelector(`[data-slot="${k}"]`);if(e)e.classList.add("need")});
-      return w?"워런티 접수는 제품 전체, 시리얼, 문제 부위 사진과 영수증이 모두 필요해요.":"시리얼 번호 사진을 올려 주세요."}}
+      return w?"워런티 접수는 제품 전체, 시리얼, 문제 부위 사진과 영수증이 모두 필요해요.":""}}
   if(step===3){
     if(F.who==="dealer"&&!F.dealer)return"대리점을 목록에서 골라 주세요.";
     if(F.who==="consumer"&&!F.name)return"성함을 적어 주세요.";
@@ -547,7 +561,7 @@ function bindApply(){
     if(step<4){step++;apply();scrollTo(0,0)}else submit()};
 }
 async function submit(){
-  sending=true;const go=$("#go");go.disabled=true;go.textContent="접수하는 중… (15초쯤 걸려요)";$("#err").textContent="";
+  sending=true;const go=$("#go");go.disabled=true;go.textContent="접수하는 중… (5~10초쯤 걸려요)";$("#err").textContent="";
   const brandId=F.brand==="tacx"?"tacx":F.brand;
   const data={k:CONFIG.KEY,hp:F.hp||"",who:F.who,kind:F.kind,brand:brandId,model:F.model||F.product,serial:F.serial,buy:F.buy,
     cat:(CATS.find(c=>c.id===F.cat)||{}).name||"기타",symptom:F.symptom,name:F.name,dealer:F.dealer,dealer_name:F.dealerName,staff:F.staff,cname:F.cname,

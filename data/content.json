@@ -70,46 +70,10 @@
    ]
   },
   {
-   "id": "strida",
-   "name": "Strida",
-   "kind": "폴딩",
-   "order": 3,
-   "docs": [
-    {
-     "t": "접기·펴기 방법 (영상)",
-     "u": ""
-    },
-    {
-     "t": "벨트 장력 조절 안내",
-     "u": ""
-    },
-    {
-     "t": "타이어·튜브 규격표",
-     "u": ""
-    }
-   ]
-  },
-  {
-   "id": "carryme",
-   "name": "Carry Me",
-   "kind": "폴딩",
-   "order": 4,
-   "docs": [
-    {
-     "t": "접기·펴기 방법 (영상)",
-     "u": ""
-    },
-    {
-     "t": "사용 설명서 (PDF)",
-     "u": ""
-    }
-   ]
-  },
-  {
    "id": "besv",
    "name": "BESV",
    "kind": "전기자전거",
-   "order": 5,
+   "order": 3,
    "docs": [
     {
      "t": "사용 설명서 (PDF)",
@@ -121,6 +85,38 @@
     },
     {
      "t": "디스플레이 에러 코드표",
+     "u": ""
+    }
+   ]
+  },
+  {
+   "id": "linku",
+   "name": "LINK U",
+   "kind": "자전거",
+   "order": 4,
+   "docs": [
+    {
+     "t": "사용 설명서 (PDF)",
+     "u": ""
+    }
+   ]
+  },
+  {
+   "id": "strida",
+   "name": "Strida",
+   "kind": "폴딩",
+   "order": 5,
+   "docs": [
+    {
+     "t": "접기·펴기 방법 (영상)",
+     "u": ""
+    },
+    {
+     "t": "벨트 장력 조절 안내",
+     "u": ""
+    },
+    {
+     "t": "타이어·튜브 규격표",
      "u": ""
     }
    ]
@@ -146,44 +142,25 @@
    ]
   },
   {
-   "id": "chapter2",
-   "name": "Chapter2",
-   "kind": "로드 프레임",
-   "order": 7,
-   "docs": [
-    {
-     "t": "프레임 조립 토크표",
-     "u": ""
-    },
-    {
-     "t": "사용 설명서 (PDF)",
-     "u": ""
-    }
-   ]
+   "id": "santacruz",
+   "name": "Santa Cruz",
+   "kind": "MTB · 전기 MTB",
+   "docs": [],
+   "order": 7
   },
   {
-   "id": "linku",
-   "name": "LINK U",
-   "kind": "자전거",
-   "order": 8,
-   "docs": [
-    {
-     "t": "사용 설명서 (PDF)",
-     "u": ""
-    }
-   ]
+   "id": "reserve",
+   "name": "Reserve",
+   "kind": "휠",
+   "docs": [],
+   "order": 8
   },
   {
-   "id": "reach",
-   "name": "Reach",
-   "kind": "자전거",
-   "order": 9,
-   "docs": [
-    {
-     "t": "사용 설명서 (PDF)",
-     "u": ""
-    }
-   ]
+   "id": "nimbl",
+   "name": "nimbl",
+   "kind": "사이클 슈즈",
+   "docs": [],
+   "order": 9
   },
   {
    "id": "garmin",
@@ -200,6 +177,120 @@
      "u": ""
     }
    ]
+  },
+  {
+   "id": "sena",
+   "name": "SENA",
+   "kind": "스마트 헬멧 · 통신기",
+   "docs": [],
+   "order": 11
+  },
+  {
+   "id": "zwift",
+   "name": "ZWIFT",
+   "kind": "스마트 트레이너 · 인도어",
+   "docs": [],
+   "order": 12
+  },
+  {
+   "id": "brooks",
+   "name": "Brooks England",
+   "kind": "안장 · 가방",
+   "docs": [],
+   "order": 13
+  },
+  {
+   "id": "crankbrothers",
+   "name": "Crankbrothers",
+   "kind": "페달 · 공구 · 부품",
+   "docs": [],
+   "order": 14
+  },
+  {
+   "id": "magicshine",
+   "name": "MAGIC SHINE",
+   "kind": "라이트",
+   "docs": [],
+   "order": 15
+  },
+  {
+   "id": "reach",
+   "name": "Reach",
+   "kind": "자전거",
+   "order": 16,
+   "docs": [
+    {
+     "t": "사용 설명서 (PDF)",
+     "u": ""
+    }
+   ]
+  },
+  {
+   "id": "carryme",
+   "name": "Carry Me",
+   "kind": "폴딩",
+   "order": 17,
+   "docs": [
+    {
+     "t": "접기·펴기 방법 (영상)",
+     "u": ""
+    },
+    {
+     "t": "사용 설명서 (PDF)",
+     "u": ""
+    }
+   ]
+  },
+  {
+   "id": "dynaplug",
+   "name": "Dynaplug",
+   "kind": "튜브리스 펑크 수리",
+   "docs": [],
+   "order": 18
+  },
+  {
+   "id": "chapter2",
+   "name": "Chapter2",
+   "kind": "로드 프레임",
+   "order": 19,
+   "docs": [
+    {
+     "t": "프레임 조립 토크표",
+     "u": ""
+    },
+    {
+     "t": "사용 설명서 (PDF)",
+     "u": ""
+    }
+   ]
+  },
+  {
+   "id": "bikecare",
+   "name": "바이크케어",
+   "kind": "관리 용품",
+   "docs": [],
+   "order": 20
+  },
+  {
+   "id": "aveo",
+   "name": "AVEO",
+   "kind": "기타 브랜드",
+   "docs": [],
+   "order": 21
+  },
+  {
+   "id": "fabric",
+   "name": "Fabric",
+   "kind": "안장 · 그립",
+   "docs": [],
+   "order": 22
+  },
+  {
+   "id": "readygo",
+   "name": "ReadyGo",
+   "kind": "기타 브랜드",
+   "docs": [],
+   "order": 23
   }
  ],
  "faq": [
