@@ -404,6 +404,7 @@ const PHOTO_SLOTS=[["whole","제품 전체"],["serial","시리얼 번호"],["iss
 function needPhotos(){return F.kind==="warranty"?["whole","serial","issue","receipt"]:[]}
 function apply(bid){
   if(bid!==undefined&&bid!==F.brand&&step===0)F.brand=bid;
+  if(bid&&step===0&&F.brand===bid&&(brandOf(bid)||bid==="tacx"))F.fromBrand=true;
   if(F.who==="consumer"&&F.brand&&F.brand!=="tacx")F.brand="tacx";
   const b=brandOf(F.brand);
   const opt=(key,val,title,sub)=>`<button type="button" class="opt" data-k="${key}" data-v="${val}" aria-pressed="${F[key]===val}"><b>${title}</b>${sub?`<small>${sub}</small>`:""}</button>`;
@@ -415,7 +416,8 @@ function apply(bid){
         ${opt("kind","as","일반 A/S","수리·점검·유상 정비")}${opt("kind","warranty","워런티","제품 결함 보증 신청")}</div>
         <span class="hint">${tx("kindHint")}</span></div>
       <div class="field"><span class="lbl">브랜드<span class="req">*</span></span><div class="choice">
-        ${F.who==="consumer"?opt("brand","tacx","Tacx","스마트 트레이너"):BRANDS.filter(x=>x.id!=="garmin").map(x=>opt("brand",x.id,x.name,x.kind)).join("")+opt("brand","tacx","Tacx","스마트 트레이너")}</div>
+        ${F.who==="consumer"?opt("brand","tacx","Tacx","스마트 트레이너"):(F.fromBrand&&F.brand)?opt("brand",F.brand,F.brand==="tacx"?"Tacx":b.name,F.brand==="tacx"?"스마트 트레이너":b.kind):BRANDS.filter(x=>x.id!=="garmin").map(x=>opt("brand",x.id,x.name,x.kind)).join("")+opt("brand","tacx","Tacx","스마트 트레이너")}</div>
+        ${F.who!=="consumer"&&F.fromBrand&&F.brand?`<span class="hint">보고 계시던 브랜드로 골라 두었어요. <a href="#" id="brandAll">다른 브랜드 고르기</a></span>`:""}
         ${F.who==="consumer"?`<div class="note" style="margin-top:12px">${tx("consumerOnly")} <a href="${esc(CONTENT.dealerFinder)}" target="_blank" rel="noopener">대리점 찾기</a></div>`:""}</div>`;
   }else if(step===1){
     const cats=catsFor(b);
@@ -536,6 +538,7 @@ function dealerMatch(v){v=v.replace(/\s/g,"").toLowerCase();if(!v)return[];
   return DEALERS.filter(d=>(d.n+d.r+d.a).replace(/\s/g,"").toLowerCase().includes(v)).slice(0,30)}
 function bindApply(){
   app.querySelectorAll(".opt").forEach(o=>o.onclick=()=>{save();F[o.dataset.k]=o.dataset.v;apply()});
+  const ba=$("#brandAll");if(ba)ba.onclick=e=>{e.preventDefault();save();F.fromBrand=false;apply()};
   app.querySelectorAll(".chip[data-cat]").forEach(o=>o.onclick=()=>{save();F.cat=o.dataset.cat;apply()});
   app.querySelectorAll("[data-photo]").forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;save();
     const lab=inp.closest(".drop");lab.querySelector(".x").textContent="줄이는 중…";
