@@ -823,8 +823,10 @@ function trackView(c,created,files){
   if(st==="보류·취소")return `<div class="note warn" style="margin-top:18px">이 접수 건은 보류되었거나 취소되었어요. 자세한 내용은 ${esc(CONTENT.phone)}로 문의해 주세요.</div>`;
   let cur=TRACK_STEPS.findIndex(s=>s.s.includes(st));if(cur<0)cur=0;
   const when=[fmtD(created),"",fmtD(c.date_mm8mrba2),"",fmtD(c.date_mm8mjwrp||c.date_mm8m43bf)];
+  const eta=(c.single_selectqvr8lbz||"").includes("워런티")&&cur<4?c.date_mm9nweb7:"";
   return `<div style="margin-top:22px;border-top:1px solid var(--line);padding-top:18px">
     <div class="hint"><span class="mono">${esc(c.text_mm8vs51m||"")}</span> · ${esc([c.single_selectp2osudo,c.short_textclnyzks0,c.single_selectqvr8lbz].filter(Boolean).join(" · "))}</div>
+    ${eta?`<div class="note" style="margin:14px 0 0">대체품·부품 <b>입고 예정일: ${esc(fmtD(eta))}</b><div class="hint" style="margin-top:4px">본사에 들어오는 대로 발송해 드려요. 예정일이 바뀌면 이 화면에 바로 반영돼요.</div></div>`:""}
     ${st==="추가자료 접수 요청"?`<div class="note warn" style="margin:14px 0 0">본사에서 <b>추가 자료</b>를 요청했어요. 알림톡에 적힌 자료를 올려 주세요.<div style="margin-top:10px"><a class="btn small" href="#more-${esc(c.text_mm8vs51m||"")}">추가 자료 올리기</a></div></div>`:""}
     <ol class="timeline" style="margin-left:0">${TRACK_STEPS.map((s,i)=>`<li class="${i<=cur?"on":""}${i===cur?" now":""}"><b>${s.t}</b><small>${i<=cur?(when[i]||(i===cur?"진행 중":"")):s.d}${i===4&&i<=cur&&c.text_mm8vhq76?` · 송장번호 <span class="mono">${esc(c.text_mm8vhq76)}</span>`:""}</small></li>`).join("")}</ol>
     ${detailView(c,files)}</div>`;
@@ -867,7 +869,7 @@ function track(pre){
         if(days&&now-new Date(x.at).getTime()>days*864e5)return false;
         if(q&&!([x.c.text_mm8vs51m,x.c.single_selectp2osudo,x.c.short_textclnyzks0].join(" ").toLowerCase().includes(q)))return false;return true});
       $("#mcount").textContent=`전체 ${all.length}건 중 ${list.length}건`;
-      box.innerHTML=list.length?`<div class="mine">${list.map(({c,at})=>`<a class="mine-row" href="#track-${esc(c.text_mm8vs51m)}"><span class="mono">${esc(c.text_mm8vs51m||"-")}</span><span class="m-what">${esc([c.single_selectp2osudo,c.short_textclnyzks0].filter(Boolean).join(" · ")||"-")}</span><span class="m-st${c.color_mm8m713b==="추가자료 접수 요청"?" ask":""}">${esc(c.color_mm8m713b==="추가자료 접수 요청"?"자료 요청 · 올려 주세요":(c.color_mm8m713b||"신규접수"))}</span><small class="hint">${fmtD(at)}${c.single_selectqvr8lbz?" · "+esc(c.single_selectqvr8lbz):""}</small></a>`).join("")}</div>`:`<p class="hint">조건에 맞는 접수 건이 없어요.</p>`};
+      box.innerHTML=list.length?`<div class="mine">${list.map(({c,at})=>`<a class="mine-row" href="#track-${esc(c.text_mm8vs51m)}"><span class="mono">${esc(c.text_mm8vs51m||"-")}</span><span class="m-what">${esc([c.single_selectp2osudo,c.short_textclnyzks0].filter(Boolean).join(" · ")||"-")}</span><span class="m-st${c.color_mm8m713b==="추가자료 접수 요청"?" ask":""}">${esc(c.color_mm8m713b==="추가자료 접수 요청"?"자료 요청 · 올려 주세요":(c.color_mm8m713b||"신규접수"))}</span><small class="hint">${fmtD(at)}${c.single_selectqvr8lbz?" · "+esc(c.single_selectqvr8lbz):""}${(c.single_selectqvr8lbz||"").includes("워런티")&&c.date_mm9nweb7&&!DONE.includes(c.color_mm8m713b||"")?" · 입고 예정 "+esc(fmtD(c.date_mm9nweb7)):""}</small></a>`).join("")}</div>`:`<p class="hint">조건에 맞는 접수 건이 없어요.</p>`};
     $("#mst").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{fs=b.dataset.st;$("#mst").querySelectorAll("[data-st]").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()});
     $("#mper").onchange=draw;$("#mq").oninput=draw;draw();
   })();
