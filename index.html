@@ -148,8 +148,9 @@ textarea{min-height:110px;resize:vertical}
 .dealer-list{border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden}
 .dealer-list button{display:block;width:100%;text-align:left;font:inherit;padding:10px 13px;background:var(--surface);border:0;border-bottom:1px solid var(--line);color:var(--ink);cursor:pointer}
 .dealer-list button:last-child{border-bottom:0}
-.ac{position:relative}.ac .dealer-list{position:absolute;left:0;right:0;top:100%;z-index:5;max-height:320px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.ac{position:relative}.ac .dealer-list{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--surface);max-height:320px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.12)}
 .dealer-list small{margin-left:6px}
+.ac #sl{position:static;box-shadow:none;margin-bottom:6px}
 a.doc{text-decoration:none;color:inherit}a.doc:hover{border-color:var(--accent)}
 .btn:disabled{opacity:.6;cursor:wait}
 input:disabled{opacity:.5}
@@ -760,11 +761,12 @@ function bindApply(){
   const si=$("#f-serial"); if(si){const box=$("#sl");
     si.oninput=()=>{F.product="";$("#s-hint").textContent="3자 이상 넣으면 등록된 제품 번호를 찾아 드려요.";clearTimeout(serialTimer);const q=si.value.trim();
       if(q.length<3||!/^[A-Za-z0-9\-]+$/.test(q)){box.hidden=true;return}
-      const my=++serialSeq;serialTimer=setTimeout(async()=>{box.hidden=false;box.innerHTML=`<span class="hint" style="display:block;padding:10px 13px">찾는 중…</span>`;
+      const my=++serialSeq;serialTimer=setTimeout(async()=>{box.hidden=true;$("#s-hint").textContent="등록된 번호에서 찾는 중…";
         let list=[];try{list=await serialLookup(q)}catch(e){}
         if(my!==serialSeq)return;
-        box.innerHTML=list.length?list.map(x=>`<button type="button" data-s="${esc(x.serial)}" data-n="${esc(x.name)}"><span class="mono">${esc(x.serial)}</span> <small class="hint">${esc(x.name)}</small></button>`).join("")
-          :`<span class="hint" style="display:block;padding:10px 13px">등록된 번호에서 찾지 못했어요. 적은 번호 그대로 접수돼요.</span>`;
+        if(!list.length){box.hidden=true;$("#s-hint").textContent="등록된 번호에서 찾지 못했어요. 적은 번호 그대로 접수돼요.";return}
+        $("#s-hint").textContent="위 목록에서 맞는 번호를 골라 주세요. 없으면 적은 번호 그대로 접수돼요.";box.hidden=false;
+        box.innerHTML=list.map(x=>`<button type="button" data-s="${esc(x.serial)}" data-n="${esc(x.name)}"><span class="mono">${esc(x.serial)}</span> <small class="hint">${esc(x.name)}</small></button>`).join("");
         box.querySelectorAll("button").forEach(bt=>bt.onclick=()=>{si.value=bt.dataset.s;F.serial=bt.dataset.s;F.product=bt.dataset.n;box.hidden=true;
           save();if(!F.model)F.model=F.product;apply()})},CONFIG.LOOKUP_DEBOUNCE_MS)}}
   const dl=$("#f-dealer"); if(dl){const box=$("#dl");
