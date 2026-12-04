@@ -162,7 +162,7 @@ export default {
     if (path === "/more") { // 추가 자료 올리기: 우리 매장 건에만 (Make가 접수번호의 대리점 연결을 다시 확인)
       if (!(await limit(env.RL_SUBMIT, "d:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
       const no = (form.get("no") || "").trim();
-      if (!/^\d{6}-\d{2,3}$/.test(no)) return json({ ok: false, error: "접수번호를 확인해 주세요." });
+      if (!/^\d{6}-?\d{2,3}$/.test(no)) return json({ ok: false, error: "접수번호를 확인해 주세요." });
       // 접수 내용은 고칠 수 없고, 본사가 「추가자료 접수 요청」으로 바꾼 건에만 자료를 덧붙일 수 있음
       const t = await callMake(env.HOOK_LOOKUP, { a: "track", no, dl: ses.i });
       if (!t || !t.ok) return json({ ok: false, error: "지금 보낼 수 없어요. 잠시 뒤 다시 해 주세요." }, 502);
@@ -192,7 +192,7 @@ export default {
       if (a === "track") {
         if (!(await limit(env.RL_TRACK, "d:" + ses.i))) return json({ ok: false, error: "조회를 너무 많이 했어요. 1분 뒤 다시 해 주세요." }, 429);
         const no = (form.get("no") || "").trim();
-        if (!/^\d{6}-\d{2,3}$/.test(no)) return json({ ok: true, found: false });
+        if (!/^\d{6}-?\d{2,3}$/.test(no)) return json({ ok: true, found: false });
         return relay(env.HOOK_LOOKUP, new URLSearchParams({ a, no, dl: ses.i }), cors);
       }
       if (a === "mine") {

@@ -473,7 +473,7 @@ const FAQ=[
  {q:"구매한 대리점이 문을 닫았거나 취급을 안 한다고 해요",t:"접수 방법",b:[],c:["etc"],a:"다른 취급 대리점에서도 접수할 수 있습니다. 대리점 찾기에서 가까운 곳을 찾아 방문하시고, 구매 영수증을 꼭 챙겨 주세요."},
  {q:"부품만 따로 사고 싶어요",t:"제품·부품",b:[],c:["parts"],a:"부품은 대리점을 통해 주문합니다. 정확한 부품 확인을 위해 제품 모델명과 부품 사진을 카카오톡 채널로 보내 주세요.\n스프라켓·타이어 같은 범용 부품은 가까운 자전거 매장에서도 살 수 있습니다."},
  {q:"정품등록이 안 되거나 시리얼 번호를 못 찾겠어요",t:"정품등록",b:[],c:["etc"],a:"대리점명이 검색되지 않으면 대리점 조회 없이 정보만 넣어 등록하세요. 구매일은 나중에 고칠 수 있습니다.\n브랜드별 시리얼 위치는 각 브랜드 페이지의 「시리얼 위치」에서 사진으로 확인할 수 있습니다.\nENVE 휠은 박스·QR 종이가 없으면 림테이프 아래에, Birdy는 도장 때문에 안 보이면 BB 아래 사진과 박스 시리얼 사진으로 등록합니다."},
- {q:"접수한 건의 진행 상황은 어떻게 확인하나요?",t:"진행 문의",b:[],c:["etc"],a:"상단 「진행 조회」에서 접수번호(예: 261125-07)와 연락처 뒤 4자리로 확인할 수 있습니다. 상태가 바뀌면 카카오 알림톡으로도 알려 드립니다.\n제조사 확인이 필요한 건은 보통 1~2주, 길면 4주 걸립니다."},
+ {q:"접수한 건의 진행 상황은 어떻게 확인하나요?",t:"진행 문의",b:[],c:["etc"],a:"상단 「진행 조회」에서 접수번호(예: 26112507)와 연락처 뒤 4자리로 확인할 수 있습니다. 상태가 바뀌면 카카오 알림톡으로도 알려 드립니다.\n제조사 확인이 필요한 건은 보통 1~2주, 길면 4주 걸립니다."},
  {q:"사진·영상은 어디로 보내면 되나요?",t:"접수 방법",b:[],c:["etc"],a:"접수할 때 사진 칸에 바로 올려 주세요. 접수 뒤에 더 보내야 하면 진행 조회에서 그 접수 건의 「추가 자료 올리기」로 보내면 자동으로 붙습니다. 알림톡의 [자료 올리기] 버튼으로도 바로 열려요.\n접수 전 상담은 카카오톡 채널로 받습니다."},
  {q:"워런티 접수할 때 무엇을 준비해야 하나요?",t:"워런티",b:[],c:["frame","etc"],a:"정비 현장에서 판정이 늦어지는 가장 큰 이유는 '자료 부족'입니다. 아래 4가지를 처음부터 함께 올려 주시면 제조사 확인이 한 번에 끝납니다.\n1) 제품 전체 사진 1장 (모델·색상이 보이게)\n2) 시리얼(프레임) 번호 사진 — 위치는 브랜드 페이지 「시리얼 위치」 참고\n3) 문제 부위 근접 사진 2~3장 — 멀리서 한 장, 가까이서 한 장, 자를 대거나 손가락을 옆에 두면 크기가 전달됩니다\n4) 구매 영수증 — 카드 매출전표·현금영수증·세금계산서 (수기 간이영수증은 브랜드에 따라 인정되지 않습니다)\n소리·작동 이상은 사진 대신 10~20초 영상이 훨씬 정확합니다."},
  {q:"어떤 경우에 워런티가 안 되나요?",t:"워런티",b:[],c:["frame","etc"],a:"제조사 설명서의 보증 규정은 브랜드마다 조금씩 다르지만, 공통으로 빠지는 경우는 거의 같습니다.\n· 낙차·충돌·주차 중 넘어짐 등 사고와 외부 충격\n· 개조, 순정이 아닌 부품으로 교체, 설명서와 다른 조립·사용\n· 정해진 토크보다 세게 조이거나(특히 카본 부품) 정비를 하지 않아 생긴 손상\n· 타이어·브레이크 패드·체인·씰·그립처럼 쓰면서 닳는 소모품\n· 공인되지 않은 곳의 수리·재도장\n· 구매 증빙이 없거나 보증 기간이 지난 경우\n반대로 사용 기간이 짧은데 생긴 균열·도장 들뜸·작동 불량은 제조 결함일 가능성이 있으니 사진과 함께 접수해 주세요. 최종 판정은 제조사가 합니다."},
@@ -841,7 +841,7 @@ function track(pre){
   app.innerHTML=`<div class="wrap narrow">
     <div class="crumb"><a href="#home">지원 홈</a> › 진행 조회</div>
     <form class="card" id="tf" novalidate><h2>진행 조회</h2><p class="sub"><b>${esc(ME.name)}</b>에서 접수한 건만 보여요. 접수번호로 찾거나 아래 목록에서 골라 주세요.</p>
-      <div class="field"><label for="t-no">접수번호</label><input id="t-no" class="mono" type="text" placeholder="예: 261125-07" value="${esc(pre||"")}"></div>
+      <div class="field"><label for="t-no">접수번호</label><input id="t-no" class="mono" type="text" placeholder="예: 26112507" value="${esc(pre||"")}"></div>
       <button class="btn" type="submit" id="tgo">조회</button><div class="err" id="terr" role="alert"></div><div id="tres"></div></form>
     <section class="card" style="margin-top:18px"><h2 style="font-size:20px">우리 매장 접수 목록</h2><p class="sub" id="mcount">불러오는 중…</p>
       <div class="mfilter"><div class="chips" style="margin:0" id="mst">${[["all","전체"],["open","진행 중"],["done","완료"]].map(([k,t])=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${k==="all"}">${t}</button>`).join("")}</div>
@@ -849,7 +849,7 @@ function track(pre){
         <input id="mq" type="search" placeholder="접수번호·브랜드·모델 검색"></div>
       <div id="mine"><p class="hint">불러오는 중…</p></div></section></div>`;
   const run=async no=>{
-    if(!/^\d{6}-\d{2,3}$/.test(no)){$("#terr").textContent="접수번호를 확인해 주세요. (예: 261125-07)";return}
+    if(!/^\d{6}-?\d{2,3}$/.test(no)){$("#terr").textContent="접수번호를 확인해 주세요. (예: 26112507)";return}
     $("#terr").textContent="";$("#tgo").disabled=true;$("#tres").innerHTML=`<p class="hint" style="margin-top:18px">조회하는 중…</p>`;
     let r;try{r=await post(CONFIG.GATE+"/lookup",{a:"track",no,tok:TOK()})}catch(x){r=null}
     $("#tgo").disabled=false;
@@ -1072,7 +1072,7 @@ function route(){
   else if(h==="login"||h.startsWith("login-")){nav="login";login(h.startsWith("login-")?h.slice(6):"apply")}
   else if(!ME&&(h==="apply"||h.startsWith("apply-")||h==="track"||h.startsWith("track-")||h==="staff"||h.startsWith("more-"))){location.replace("#login-"+h);return}
   else if(h==="staff"){nav="staff";staffPage()}
-  else if(h.startsWith("more-")&&/^\d{6}-\d{2,3}$/.test(decodeURIComponent(h.slice(5)))){nav="track";morePage(decodeURIComponent(h.slice(5)))}
+  else if(h.startsWith("more-")&&/^\d{6}-?\d{2,3}$/.test(decodeURIComponent(h.slice(5)))){nav="track";morePage(decodeURIComponent(h.slice(5)))}
   else if(h==="apply"||h.startsWith("apply-")){nav="apply";if(route.last&&!route.last.startsWith("apply"))resetForm();apply(h.startsWith("apply-")?h.slice(6):undefined)}
   else if(h==="track"||h.startsWith("track-")){nav="track";track(h.startsWith("track-")?decodeURIComponent(h.slice(6)):"")}
   else home();
@@ -1084,10 +1084,10 @@ addEventListener("hashchange",route);
 acct();
 /* 알림톡 [자료 올리기] 버튼: ?more=접수번호 → 그 건의 추가 자료 화면 (로그인 안 됐으면 로그인 뒤 이동) */
 try{const u=new URL(location.href),mo=(u.searchParams.get("more")||"").trim();
-  if(mo){u.searchParams.delete("more");history.replaceState(null,"",u.pathname+u.search+(/^\d{6}-\d{2,3}$/.test(mo)?"#more-"+mo:u.hash))}}catch(e){}
+  if(mo){u.searchParams.delete("more");history.replaceState(null,"",u.pathname+u.search+(/^\d{6}-?\d{2,3}$/.test(mo)?"#more-"+mo:u.hash))}}catch(e){}
 /* 알림톡 [진행 조회] 버튼: ?track=접수번호 → 그 건의 진행 조회 */
 try{const u=new URL(location.href),tr=(u.searchParams.get("track")||"").trim();
-  if(tr){u.searchParams.delete("track");history.replaceState(null,"",u.pathname+u.search+(/^\d{6}-\d{2,3}$/.test(tr)?"#track-"+tr:u.hash))}}catch(e){}
+  if(tr){u.searchParams.delete("track");history.replaceState(null,"",u.pathname+u.search+(/^\d{6}-?\d{2,3}$/.test(tr)?"#track-"+tr:u.hash))}}catch(e){}
 if(HID&&!ME&&!location.hash)location.replace("#login-apply");
 loadData().then(route);
 </script>
