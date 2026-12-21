@@ -13,6 +13,8 @@
 // 로그인 후 (tok 필수, 대리점은 자기 매장 건만)
 // - POST /submit      : 접수 (who=dealer, dealer=로그인 대리점으로 고정)
 // - POST /more        : 추가 자료 올리기 (no, kind, memo, f1~f6 사진, fx+fxn 파일 1개) → 제출함 보드 + A/S 건
+// 로그인 없이
+// - POST /photo       : c(사진 코드) → 전화 문의 답변 사진 주소 목록
 // - POST /lookup      : a=serial(자동완성) / a=track(접수번호로 진행 조회, 자기 매장 건만) / a=mine(우리 매장 접수 목록)
 //
 // 비밀값(대시보드 「암호화」): HOOK_SUBMIT, HOOK_LOOKUP, TURNSTILE_SECRET, (선택) SESSION_SECRET
@@ -102,6 +104,22 @@ export default {
       if (!pick) return json({ ok: false, error: "다시 인증해 주세요." });
       const tok = await issue(key, { i: pick.i, n: pick.n, t: p.t, r: pick.r || "o", s: pick.s || "", sid: pick.sid || "" });
       return json({ ok: true, tok, dealer: me({ i: pick.i, n: pick.n, r: pick.r || "o", s: pick.s || "" }) });
+    }
+
+    // ── 전화 문의 답변 사진 보기 (로그인 없음) ─────────────────
+    // 알림톡·문자의 [사진 보기] 주소(?photo=코드)에서 부름. 코드는 32자리 임의 값이라 추측 불가.
+    // Make가 전화 문의 보드에서 코드로 항목을 찾아 「답변 사진 (공개)」 칸 사진의 임시 주소(1시간)를 돌려줌.
+    if (path === "/photo") {
+      if (!(await limit(env.RL_TRACK, "p:" + ip))) return json({ ok: false, error: "잠시 뒤 다시 열어 주세요." }, 429);
+      const c = (form.get("c") || "").trim().toLowerCase();
+      if (!/^[a-f0-9]{32}$/.test(c)) return json({ ok: true, photos: [] });
+      const r = await callMake(env.HOOK_LOOKUP, { a: "photo", k: env.SUBMIT_KEY || "", c });
+      if (!r || !r.ok) return json({ ok: false, error: "지금 사진을 불러올 수 없어요. 잠시 뒤 다시 열어 주세요." }, 502);
+      const it = Array.isArray(r.items) && r.items[0];
+      const photos = ((it && it.pic) || [])
+        .filter((a) => a && /^https:\/\//.test(a.public_url || "") && /^\.(jpe?g|png|gif|webp|heic|heif)$/i.test(a.file_extension || ""))
+        .slice(0, 10).map((a) => ({ url: a.public_url, name: String(a.name || "") }));
+      return json({ ok: true, photos });
     }
 
     // ── 여기부터 로그인 필수 ──────────────────────────────
