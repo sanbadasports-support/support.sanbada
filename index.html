@@ -915,6 +915,21 @@ function morePage(no){
 
 /* ---------- 우리 매장 직원 (사장님만) ---------- */
 /* ---------- 개인정보 처리방침 (#privacy) — 2026-12-01 시행, 경영혁신팀 검토본(20261201_개인정보처리방침_AS 사이트.docx) ---------- */
+/* 전화 문의 답변 사진 (알림톡·문자 [사진 보기] 버튼, 로그인 없음) */
+function photoPage(code){
+  code=String(code||"").toLowerCase();
+  app.innerHTML=`<div class="wrap narrow"><div class="crumb"><a href="#home">지원 홈</a> › 안내 사진</div>
+  <div class="card"><h2>안내 사진</h2><p class="sub">산바다스포츠 기술팀이 문의 답변과 함께 보내 드린 사진입니다.</p><div id="photoBox"><p class="sub">사진을 불러오는 중이에요…</p></div></div></div>`;
+  const box=document.getElementById("photoBox");
+  const fail=m=>{box.innerHTML=`<p class="sub">${esc(m)}</p><p class="sub">궁금한 점은 <a href="${esc(CONTENT.kakaoChat)}" target="_blank" rel="noopener">카카오톡 1:1 상담</a>이나 본사(${esc(CONTENT.phone)})로 문의해 주세요.</p>`};
+  if(!/^[a-f0-9]{32}$/.test(code)){fail("사진 주소가 올바르지 않아요.");return}
+  (async()=>{let r;try{r=await post(CONFIG.GATE+"/photo",{c:code})}catch(x){r=null}
+    if(!r||!r.ok){fail((r&&r.error)||"지금 사진을 불러올 수 없어요. 잠시 뒤 다시 열어 주세요.");return}
+    const ps=(r.photos||[]).filter(p=>/^https:\/\//.test(p.url||""));
+    if(!ps.length){fail("보여 드릴 사진이 없어요. 사진이 바뀌었거나 삭제됐을 수 있어요.");return}
+    box.innerHTML=ps.map((p,i)=>`<figure style="margin:0 0 16px"><a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="안내 사진 ${i+1}" style="display:block;width:100%;height:auto;border-radius:12px;background:#f2f2f4"></a></figure>`).join("")+`<p class="sub">사진을 누르면 크게 볼 수 있어요. 이 주소는 문의하신 분께만 보내 드린 것이니 다른 사람과 공유하지 말아 주세요.</p>`;
+  })();
+}
 function privacyPage(){
   const T=(rows,head)=>`<div style="overflow-x:auto"><table class="ptable"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   app.innerHTML=`<div class="wrap narrow"><div class="crumb"><a href="#home">지원 홈</a> › 개인정보 처리방침</div>
@@ -1068,6 +1083,7 @@ function route(){
   let nav="home";
   if(h.startsWith("brand-")){if(!route.last||route.last!==h){brandTab="issues";brandCat=null}brand(h.slice(6))}
   else if(h==="privacy"){privacyPage()}
+  else if(h.startsWith("photo-")){photoPage(h.slice(6))}
   else if(h==="logout"){setMe("",null);resetForm();location.replace("#home");return}
   else if(h==="login"||h.startsWith("login-")){nav="login";login(h.startsWith("login-")?h.slice(6):"apply")}
   else if(!ME&&(h==="apply"||h.startsWith("apply-")||h==="track"||h.startsWith("track-")||h==="staff"||h.startsWith("more-"))){location.replace("#login-"+h);return}
@@ -1085,6 +1101,9 @@ acct();
 /* 알림톡 [자료 올리기] 버튼: ?more=접수번호 → 그 건의 추가 자료 화면 (로그인 안 됐으면 로그인 뒤 이동) */
 try{const u=new URL(location.href),mo=(u.searchParams.get("more")||"").trim();
   if(mo){u.searchParams.delete("more");history.replaceState(null,"",u.pathname+u.search+(/^\d{6}-\d{2,3}$/.test(mo)?"#more-"+mo:u.hash))}}catch(e){}
+/* 알림톡·문자 [사진 보기] 버튼: ?photo=코드 → 전화 문의 답변 사진 */
+try{const u=new URL(location.href),ph=(u.searchParams.get("photo")||"").trim().toLowerCase();
+  if(ph){u.searchParams.delete("photo");history.replaceState(null,"",u.pathname+u.search+(/^[a-f0-9]{32}$/.test(ph)?"#photo-"+ph:u.hash))}}catch(e){}
 /* 알림톡 [진행 조회] 버튼: ?track=접수번호 → 그 건의 진행 조회 */
 try{const u=new URL(location.href),tr=(u.searchParams.get("track")||"").trim();
   if(tr){u.searchParams.delete("track");history.replaceState(null,"",u.pathname+u.search+(/^\d{6}-\d{2,3}$/.test(tr)?"#track-"+tr:u.hash))}}catch(e){}
