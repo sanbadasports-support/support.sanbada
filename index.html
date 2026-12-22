@@ -362,6 +362,11 @@ main{padding-block:0 96px}
 .optsect{border:1px dashed color-mix(in srgb,var(--line) 60%,var(--muted) 40%);border-radius:14px;padding:16px 16px 18px;margin:6px 0 20px}
 .optsect-h{display:flex;align-items:center;gap:8px}
 .badge-opt{font-size:12px;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+/* 마우스를 올리면 나오는 설명(툴팁). 터치 화면은 ⓘ를 누르면 나옴 */
+#tipbox{position:fixed;z-index:200;max-width:280px;background:#1d1d1f;color:#fff;font-size:13px;line-height:1.5;padding:10px 13px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);opacity:0;visibility:hidden;transition:opacity .15s;pointer-events:none}
+#tipbox.on{opacity:1;visibility:visible}
+.tipi{display:none;margin-left:4px;font-size:12px;opacity:.7}
+@media (hover:none){.tipi{display:inline}}
 </style>
 </head>
 <body>
@@ -370,7 +375,7 @@ main{padding-block:0 96px}
   <a class="logo" href="#home">support.sanbada<span>산바다스포츠 지원</span></a>
   <nav class="main" aria-label="주 메뉴">
     <a href="#home" data-nav="home">지원 홈</a>
-    <a href="#track" data-nav="track">진행 조회</a>
+    <a href="#track" data-nav="track" data-tip="tipTrack">진행 조회</a>
     <a href="#login" id="acct" data-nav="login">로그인</a>
   </nav>
 </div></header>
@@ -421,6 +426,8 @@ const CONTENT={
   enveReceipt:"ENVE는 수기 간이영수증을 인정하지 않아요. 카드 매출전표, 현금영수증, 세금계산서 중 하나를 올려 주세요.",
   cannondaleReceipt:"Cannondale은 종이 워런티 카드를 증빙으로 인정하지 않아요.",
   contactDealer:"진행 상황은 대리점 등록 연락처로 카카오 알림톡(안 되면 문자)과 매장 대표 이메일로 보내 드려요.",
+  tipTrack:"우리 매장에서 접수한 A/S가 지금 어디까지 진행됐는지(접수·입고·수리·부품 대기·발송) 확인해요. 대리점 로그인이 필요해요.",
+  tipStaff:"매장 대표 이메일(진행 과정 메일 받는 곳)을 등록하고, 직원을 추가·삭제해요. 등록한 직원은 자기 휴대폰으로 인증해 우리 매장으로 로그인해요. 사장님만 쓸 수 있어요.",
   optInfoTitle:"소비자 정보",
   optInfoHint:"아래는 필요한 경우만 기입하세요.",
   dmailHint:"매장 대표 이메일(매장당 하나)이에요. 접수 확인과 진행 과정 메일이 이 주소로 가요. 바꾸면 대표 이메일도 바뀌어요.",
@@ -619,7 +626,26 @@ let HID="";try{const u=new URL(location.href);HID=(u.searchParams.get("hid")||""
 function setMe(tok,d){LS.set("sbs_tok",tok);LS.set("sbs_me",d?JSON.stringify(d):"");ME=d;acct()}
 function acct(){const a=document.getElementById("acct"),m=document.getElementById("mebar");
   if(a){if(ME){a.textContent="로그아웃";a.href="#logout"}else{a.textContent="로그인";a.href="#login"}}
-  if(m){m.hidden=!ME;m.innerHTML=ME?`<div class="wrap"><span><b>${esc(ME.name)}</b> ${ME.role==="staff"?`· ${esc(ME.staff)} (직원)`:"· 사장님"}</span>${ME.role==="staff"?"":`<a href="#staff">우리 매장 관리 (대표 이메일·직원)</a>`}</div>`:""}}
+  if(m){m.hidden=!ME;m.innerHTML=ME?`<div class="wrap"><span><b>${esc(ME.name)}</b> ${ME.role==="staff"?`· ${esc(ME.staff)} (직원)`:"· 사장님"}</span>${ME.role==="staff"?"":`<a href="#staff" data-tip="tipStaff">우리 매장 관리 (대표 이메일·직원)</a>`}</div>`:""}
+  if(tipInit.deco)tipInit.deco()}
+/* 툴팁: data-tip="문구 키"(관리자 페이지 「화면 안내 문구」에서 수정) */
+function tipInit(){
+  let box=document.getElementById("tipbox");if(!box){box=document.createElement("div");box.id="tipbox";box.setAttribute("role","tooltip");document.body.appendChild(box)}
+  let cur=null;const touch=matchMedia("(hover:none)").matches;
+  const show=el=>{const t=CONTENT[el.dataset.tip];if(!t)return;box.textContent=t;cur=el;box.classList.add("on");
+    const r=el.getBoundingClientRect(),w=Math.min(280,innerWidth-16);box.style.maxWidth=w+"px";
+    const bw=box.offsetWidth;box.style.left=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width/2-bw/2))+"px";box.style.top=(r.bottom+8)+"px"};
+  const hide=()=>{box.classList.remove("on");cur=null};
+  const deco=()=>document.querySelectorAll("[data-tip]").forEach(el=>{if(el.dataset.tipOk)return;el.dataset.tipOk="1";
+    el.setAttribute("aria-description",CONTENT[el.dataset.tip]||"");
+    const i=document.createElement("span");i.className="tipi";i.textContent="ⓘ";i.setAttribute("aria-hidden","true");el.appendChild(i);
+    if(!touch){el.addEventListener("mouseenter",()=>show(el));el.addEventListener("mouseleave",hide);
+      el.addEventListener("focus",()=>show(el));el.addEventListener("blur",hide)}
+    i.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();cur===el?hide():show(el)})});
+  deco();tipInit.deco=deco;
+  addEventListener("scroll",hide,{passive:true});addEventListener("hashchange",hide);
+  document.addEventListener("click",e=>{if(cur&&!e.target.closest(".tipi"))hide()});
+}
 function needLogin(r){if(r&&r.login){setMe("",null);location.hash="login-"+(route.last||"home");return true}return false}
 
 /* ---------- 접수 ---------- */
@@ -1152,7 +1178,7 @@ function route(){
   route.last=h;
 }
 addEventListener("hashchange",route);
-acct();
+tipInit();acct();
 /* 알림톡 [자료 올리기] 버튼: ?more=접수번호 → 그 건의 추가 자료 화면 (로그인 안 됐으면 로그인 뒤 이동) */
 try{const u=new URL(location.href),mo=(u.searchParams.get("more")||"").trim();
   if(mo){u.searchParams.delete("more");history.replaceState(null,"",u.pathname+u.search+(/^\d{6}-\d{2,3}$/.test(mo)?"#more-"+mo:u.hash))}}catch(e){}
