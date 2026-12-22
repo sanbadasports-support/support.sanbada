@@ -173,6 +173,7 @@ export default {
       if (!(await limit(env.RL_TRACK, "e:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
       const em = (form.get("em") || "").trim();
       if (em) {
+        if (ses.r === "s") return json({ ok: false, error: "매장 대표 이메일은 사장님(대리점 등록 번호)만 바꿀 수 있어요." }, 403);
         if (em.length > 100 || !isEmail(em)) return json({ ok: false, error: "이메일 주소를 확인해 주세요." });
         const r = await callMake(env.HOOK_LOOKUP, { a: "dmail", k: env.SUBMIT_KEY || "", dl: ses.i, em });
         return r && r.ok ? json({ ok: true, email: em }) : json({ ok: false, error: "이메일을 저장하지 못했어요." }, 502);
