@@ -362,6 +362,10 @@ main{padding-block:0 96px}
   .review dt{padding-bottom:2px}
   .review dd{padding-bottom:12px}
 }
+/* 브랜드 화면 공지 (관리자 「기본 설정」 brandNotice) */
+.bnotice{margin-top:16px;padding:14px 18px;border-radius:14px;background:var(--warn-soft);border-left:4px solid var(--warn);font-size:15px;line-height:1.6}
+.bnotice b{display:block;margin-bottom:4px;font-size:15px}
+.bnotice p{margin:0;white-space:pre-line;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -395,6 +399,8 @@ const CONFIG={
 /* 화면 문구 기본값. data/content.json 이 있으면 그 값으로 덮어씀 (먼데이 「지원사이트 콘텐츠」 보드에서 만들어짐) */
 const CONTENT={
   notice:"",          // 맨 위 공지 띠. 비우면 안 보임
+  brandNoticeTitle:"", // 모든 브랜드 화면 탭 위 공지 제목 (비우면 「공지」)
+  brandNotice:"",     // 모든 브랜드 화면 탭 위 공지 내용. 비우면 안 보임. 줄바꿈 그대로 보임
   phone:"02-555-5199",
   hours:"평일 09:00~18:00",
   address:"서울시 강남구 강남대로 140길 46 G&A 학동파크 1층",
@@ -687,6 +693,7 @@ function brand(id){
     <div class="crumb"><a href="#home">지원 홈</a> › ${esc(b.name)}</div>
     <div class="bhead"><div><h1>${esc(b.name)} 지원</h1><p>${esc(b.kind)}</p></div></div>
     ${b.id==="garmin"?`<div class="note warn" style="margin-top:12px">${tx("garminNote")}</div>`:""}
+    ${CONTENT.brandNotice?`<div class="bnotice" role="note"><b>${esc(CONTENT.brandNoticeTitle||"공지")}</b><p>${tx("brandNotice")}</p></div>`:""}
     <div class="tabs" role="tablist">${tabs.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${brandTab===k}">${n}</button>`).join("")}</div>
     <div class="panel">${body}</div>
     <div class="cta"><div><h3>${tx("ctaTitle")}</h3><p>${tx("ctaText")}</p></div>
