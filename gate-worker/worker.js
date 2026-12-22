@@ -12,6 +12,8 @@
 //   직원은 자기 휴대폰으로 인증하고 그 매장으로 로그인. 지우면 다음 요청부터 막힘(접수·목록·조회 때마다 확인).
 // 로그인 후 (tok 필수, 대리점은 자기 매장 건만)
 // - POST /submit      : 접수 (who=dealer, dealer=로그인 대리점으로 고정)
+// - POST /dealer/email : 매장 이메일(대리점리스트 「이메일」 칸, 매장당 1개) 읽기 / em 있으면 저장
+//                       → A/S 보드 「대리점 이메일(자동)」 미러로 진행 현황 메일이 이 주소로 감
 // - POST /more        : 추가 자료 올리기 (no, kind, memo, f1~f6 사진, fx+fxn 파일 1개) → 제출함 보드 + A/S 건
 // 로그인 없이
 // - POST /photo       : c(사진 코드) → 전화 문의 답변 사진 주소 목록
@@ -167,6 +169,22 @@ export default {
       }
     }
 
+    if (path === "/dealer/email") {
+      if (!(await limit(env.RL_TRACK, "e:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
+      const em = (form.get("em") || "").trim();
+      if (em) {
+        if (ses.r === "s") return json({ ok: false, error: "매장 대표 이메일은 사장님(대리점 등록 번호)만 바꿀 수 있어요." }, 403);
+        if (em.length > 100 || !isEmail(em)) return json({ ok: false, error: "이메일 주소를 확인해 주세요." });
+        const r = await callMake(env.HOOK_LOOKUP, { a: "dmail", k: env.SUBMIT_KEY || "", dl: ses.i, em });
+        return r && r.ok ? json({ ok: true, email: em }) : json({ ok: false, error: "이메일을 저장하지 못했어요." }, 502);
+      }
+      const r = await callMake(env.HOOK_LOOKUP, { a: "dinfo", k: env.SUBMIT_KEY || "", dl: ses.i });
+      const it = r && r.ok && Array.isArray(r.items) && r.items[0];
+      if (!it || String((it.board || {}).id) !== "18408936024") return json({ ok: false, error: "매장 정보를 불러오지 못했어요." }, 502);
+      const cur = cv(it, "e").trim();
+      return json({ ok: true, email: isEmail(cur) ? cur : "" });
+    }
+
     if (path === "/submit") {
       if (!(await limit(env.RL_SUBMIT, "d:" + ses.i))) return json({ ok: false, error: "잠시 뒤 다시 시도해 주세요." }, 429);
       if (form.get("hp")) return json({ ok: true, no: "" }); // 자동 프로그램이 숨은 칸을 채운 경우: 조용히 버림
@@ -225,6 +243,7 @@ export default {
 // ── 도우미 ──────────────────────────────────────────────
 const now = () => Math.floor(Date.now() / 1000);
 const digits = (v) => String(v || "").replace(/\D/g, "");
+const isEmail = (e) => /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e);
 const isMobile = (p) => /^01[016789]\d{7,8}$/.test(p);
 const cv = (it, id) => { const c = (it && (it[id] || (it.c || []).find((x) => x.id === id))) || null; return Array.isArray(c) ? (c[0] && c[0].text) || "" : (c && c.text) || ""; };
 function phoneForms(p) { // 먼데이에 「010-1234-5678」「01012345678」 두 형식이 섞여 있음
