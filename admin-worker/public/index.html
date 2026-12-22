@@ -50,7 +50,7 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);
 .bar.on{display:block}.bar .in{max-width:1100px;margin:0 auto;display:flex;gap:10px;align-items:center}
 .msg{padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:14px}
 .msg.ok{background:var(--accent-soft)}.msg.err{background:var(--warn-soft);color:var(--warn)}
-.doc{display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;margin-bottom:6px}
+.doc{display:grid;grid-template-columns:120px 1fr 1.4fr auto;gap:6px;margin-bottom:6px}
 @media (max-width:560px){.doc{grid-template-columns:1fr}}
 </style>
 </head>
@@ -84,6 +84,7 @@ const TAGS=["A/S·수리","워런티","접수 방법","진행 문의","제품·�
 const TABS=[["basic","기본 설정"],["texts","화면 안내 문구"],["brands","브랜드·자료"],["faq","자주 발생하는 문제"],["history","변경 기록"]];
 
 let DATA=null, ORIG="", SHA="", tab="basic", faqFilter="";
+const DOPEN=new Set();
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{"Content-Type":"application/json"},credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||("오류 "+r.status)),{status:r.status,body:j});return j};
 
@@ -113,9 +114,10 @@ function render(){
           <label class="f" style="flex:2;min-width:180px"><span>이름</span><input type="text" data-p="b:${i}:name" value="${esc(b.name)}"></label>
           <label class="f" style="flex:3;min-width:200px"><span>설명</span><input type="text" data-p="b:${i}:kind" value="${esc(b.kind)}"></label>
           <label class="f" style="width:90px"><span>순서</span><input type="number" data-p="b:${i}:order" value="${esc(b.order)}"></label></div>
-        <span style="font-size:13px;font-weight:600">매뉴얼·자료</span><p class="muted" style="margin:2px 0 8px">링크를 비우면 「자료 준비 중」으로 보여요. PDF는 구글 드라이브 공유 링크를 붙여 넣으면 돼요.</p>
-        ${(b.docs||[]).map((d,j)=>`<div class="doc"><input type="text" data-p="d:${i}:${j}:t" value="${esc(d.t)}" placeholder="자료 이름"><input type="url" data-p="d:${i}:${j}:u" value="${esc(d.u)}" placeholder="https://"><button class="btn danger sm" data-del-doc="${i}:${j}">삭제</button></div>`).join("")}
-        <button class="btn ghost sm" data-add-doc="${i}">+ 자료 추가</button></div>`).join("");
+        <details data-dopen="${i}"${DOPEN.has(i)?" open":""}><summary style="cursor:pointer;font-size:13px;font-weight:600">매뉴얼·자료 ${(b.docs||[]).length}개 (눌러서 펼치기)</summary>
+        <p class="muted" style="margin:2px 0 8px">링크를 비우면 「자료 준비 중」으로 보여요. PDF는 구글 드라이브 공유 링크를 붙여 넣으면 돼요. 「분류」가 같은 자료끼리 사이트에서 한 묶음(제목)으로 보여요. 자료가 13개 이상이면 사이트에 검색칸이 생겨요.</p>
+        ${(b.docs||[]).map((d,j)=>`<div class="doc"><input type="text" data-p="d:${i}:${j}:g" value="${esc(d.g||"")}" placeholder="분류 (예: 로드)"><input type="text" data-p="d:${i}:${j}:t" value="${esc(d.t)}" placeholder="자료 이름"><input type="url" data-p="d:${i}:${j}:u" value="${esc(d.u)}" placeholder="https://"><button class="btn danger sm" data-del-doc="${i}:${j}">삭제</button></div>`).join("")}
+        <button class="btn ghost sm" data-add-doc="${i}">+ 자료 추가</button></details></div>`).join("");
   }else if(tab==="faq"){
     const list=DATA.faq.map((f,i)=>[f,i]).filter(([f])=>!faqFilter||(f.q+f.a).includes(faqFilter)||(f.b||[]).some(x=>x.includes(faqFilter)));
     h=`<div class="row" style="margin-bottom:12px"><h2 style="margin:0">자주 발생하는 문제·FAQ</h2><span class="muted">${DATA.faq.length}개</span><span class="sp"></span>
@@ -155,7 +157,8 @@ function bind(){
   m.querySelectorAll("details[data-i]").forEach(d=>d.ontoggle=()=>{Object.defineProperty(DATA.faq[+d.dataset.i],"_open",{value:d.open,enumerable:false,configurable:true,writable:true})});
   m.querySelectorAll("[data-mv]").forEach(e=>e.onclick=()=>{const [i,dir]=e.dataset.mv.split(":").map(Number);const j=i+dir;if(j<0||j>=DATA.faq.length)return;[DATA.faq[i],DATA.faq[j]]=[DATA.faq[j],DATA.faq[i]];render()});
   m.querySelectorAll("[data-del-faq]").forEach(e=>e.onclick=()=>{const i=+e.dataset.delFaq;if(!confirm(`「${DATA.faq[i].q}」 항목을 지울까요? 저장하기 전까지는 「변경 취소」로 되돌릴 수 있어요.`))return;DATA.faq.splice(i,1);render()});
-  m.querySelectorAll("[data-add-doc]").forEach(e=>e.onclick=()=>{const b=DATA.brands[+e.dataset.addDoc];(b.docs=b.docs||[]).push({t:"",u:""});render()});
+  m.querySelectorAll("[data-dopen]").forEach(e=>e.ontoggle=()=>{e.open?DOPEN.add(+e.dataset.dopen):DOPEN.delete(+e.dataset.dopen)});
+  m.querySelectorAll("[data-add-doc]").forEach(e=>e.onclick=()=>{const b=DATA.brands[+e.dataset.addDoc];const last=(b.docs||[]).slice(-1)[0];(b.docs=b.docs||[]).push({t:"",u:"",g:last&&last.g||""});DOPEN.add(+e.dataset.addDoc);render()});
   m.querySelectorAll("[data-del-doc]").forEach(e=>e.onclick=()=>{const [i,j]=e.dataset.delDoc.split(":").map(Number);DATA.brands[i].docs.splice(j,1);render()});
   const ff=$("#ff");if(ff){ff.oninput=()=>{faqFilter=ff.value.trim();const pos=ff.selectionStart;render();const n=$("#ff");n.focus();n.setSelectionRange(pos,pos)}}
   const af=$("#addFaq");if(af)af.onclick=()=>{const f={q:"",a:"",t:"A/S·수리",b:[],c:["etc"]};Object.defineProperty(f,"_open",{value:true,enumerable:false,configurable:true,writable:true});DATA.faq.unshift(f);faqFilter="";render()};

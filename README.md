@@ -46,7 +46,7 @@ CNAME               GitHub Pages 도메인 (팀장 확인 후 추가: support.sa
   "settings": {"notice":"", "phone":"02-555-5199", "hours":"평일 09:00~18:00", "address":"...",
                "heroTitle":"...", "heroText":"...", "dealerFinder":"https://...", "consent":"HTML 허용(<b>, <br>)"},
   "brands": [{"id":"cannondale","name":"Cannondale","kind":"로드 · MTB · 전기자전거","order":1,
-              "docs":[{"t":"사용 설명서 (PDF)","u":"https://..."}]}],
+              "docs":[{"t":"사용 설명서 (PDF)","u":"https://...","g":"분류(선택, 같은 분류끼리 묶어 보여 줌. 13개 이상이면 검색칸)"}]}],
   "faq":    [{"q":"질문","a":"답(줄바꿈 \n)","t":"꼬리표","b":["cannondale"],"c":["elec"]}]
 }
 ```
