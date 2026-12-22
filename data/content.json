@@ -563,7 +563,17 @@
   {
    "q": "재도장해도 워런티가 유지되나요?",
    "t": "워런티",
-   "b": [],
+   "b": [
+    "cannondale",
+    "birdy",
+    "besv",
+    "linku",
+    "strida",
+    "santacruz",
+    "reach",
+    "carryme",
+    "chapter2"
+   ],
    "c": [
     "frame"
    ],
