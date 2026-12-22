@@ -163,6 +163,14 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:13px;color:
 .mebar .wrap{padding-top:7px;padding-bottom:7px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
 .mebar a{color:var(--accent,inherit);font-weight:600}
 .mebar b{color:var(--ink);font-weight:600}
+.optsect{border:1px dashed color-mix(in srgb,var(--line) 60%,var(--muted) 40%);border-radius:14px;padding:16px 16px 18px;margin:6px 0 20px}
+.optsect-h{display:flex;align-items:center;gap:8px}
+.badge-opt{font-size:12px;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+/* 마우스를 올리면 나오는 설명(툴팁). 터치 화면은 ⓘ를 누르면 나옴 */
+#tipbox{position:fixed;z-index:200;max-width:280px;background:#1d1d1f;color:#fff;font-size:13px;line-height:1.5;padding:10px 13px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);opacity:0;visibility:hidden;transition:opacity .15s;pointer-events:none}
+#tipbox.on{opacity:1;visibility:visible}
+.tipi{display:none;margin-left:4px;font-size:12px;opacity:.7}
+@media (hover:none){.tipi{display:inline}}
 .mine{display:flex;flex-direction:column}
 .mfilter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
 .mfilter select,.mfilter input{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
@@ -359,14 +367,6 @@ main{padding-block:0 96px}
   .review dt{padding-bottom:2px}
   .review dd{padding-bottom:12px}
 }
-.optsect{border:1px dashed color-mix(in srgb,var(--line) 60%,var(--muted) 40%);border-radius:14px;padding:16px 16px 18px;margin:6px 0 20px}
-.optsect-h{display:flex;align-items:center;gap:8px}
-.badge-opt{font-size:12px;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
-/* 마우스를 올리면 나오는 설명(툴팁). 터치 화면은 ⓘ를 누르면 나옴 */
-#tipbox{position:fixed;z-index:200;max-width:280px;background:#1d1d1f;color:#fff;font-size:13px;line-height:1.5;padding:10px 13px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);opacity:0;visibility:hidden;transition:opacity .15s;pointer-events:none}
-#tipbox.on{opacity:1;visibility:visible}
-.tipi{display:none;margin-left:4px;font-size:12px;opacity:.7}
-@media (hover:none){.tipi{display:inline}}
 </style>
 </head>
 <body>
