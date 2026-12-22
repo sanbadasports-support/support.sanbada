@@ -46,13 +46,15 @@ CNAME               GitHub Pages 도메인 (팀장 확인 후 추가: support.sa
   "settings": {"notice":"", "phone":"02-555-5199", "hours":"평일 09:00~18:00", "address":"...",
                "heroTitle":"...", "heroText":"...", "dealerFinder":"https://...", "consent":"HTML 허용(<b>, <br>)"},
   "brands": [{"id":"cannondale","name":"Cannondale","kind":"로드 · MTB · 전기자전거","order":1,
-              "docs":[{"t":"사용 설명서 (PDF)","u":"https://..."}]}],
+              "docs":[{"t":"사용 설명서 (PDF)","u":"https://..."}],
+              "warranty":{"p":[["대상","기간"]],"who":"누가 보증받나요","ex":["제외 항목"],"claim":["청구 방법"],"src":[{"t":"원문 이름","u":"https://..."}]}}],
   "faq":    [{"q":"질문","a":"답(줄바꿈 \n)","t":"꼬리표","b":["cannondale"],"c":["elec"]}]
 }
 ```
 - 브랜드 코드: cannondale, birdy, strida, carryme, besv, enve, chapter2, linku, reach, garmin
 - 증상 분류 코드: frame 프레임·도장, drive 변속·브레이크, wheel 휠·타이어, noise 소음·유격, elec 충전·모터·에러(전기자전거만), fold 접이 구조(폴딩만), parts 부품 구매, etc 기타
 - `b` 가 비어 있으면 모든 브랜드 공통 FAQ(첫 화면에도 보임)
+- `warranty`: 브랜드 화면 「워런티 규정」 탭(제조사 공식 규정을 한국어로 옮긴 것). 관리자 페이지 「브랜드·자료」에서 수정. 없으면 index.html `WARRANTY` 기본값, `p`가 비면 「규정을 찾지 못했어요」 안내.
 - 브랜드를 새로 넣으면 접수 단계·Make 접수 시나리오(브랜드 라벨 switch)에도 같은 코드를 추가해야 합니다.
 
 ## 3. 접수·조회가 먼데이로 가는 길 (웹훅 계약)

@@ -115,7 +115,14 @@ function render(){
           <label class="f" style="width:90px"><span>순서</span><input type="number" data-p="b:${i}:order" value="${esc(b.order)}"></label></div>
         <span style="font-size:13px;font-weight:600">매뉴얼·자료</span><p class="muted" style="margin:2px 0 8px">링크를 비우면 「자료 준비 중」으로 보여요. PDF는 구글 드라이브 공유 링크를 붙여 넣으면 돼요.</p>
         ${(b.docs||[]).map((d,j)=>`<div class="doc"><input type="text" data-p="d:${i}:${j}:t" value="${esc(d.t)}" placeholder="자료 이름"><input type="url" data-p="d:${i}:${j}:u" value="${esc(d.u)}" placeholder="https://"><button class="btn danger sm" data-del-doc="${i}:${j}">삭제</button></div>`).join("")}
-        <button class="btn ghost sm" data-add-doc="${i}">+ 자료 추가</button></div>`).join("");
+        <button class="btn ghost sm" data-add-doc="${i}">+ 자료 추가</button>
+        <details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">워런티 규정 ${(b.warranty&&(b.warranty.p||[]).length)?"":'<span class="muted">(비어 있음 · 사이트에 「규정을 찾지 못했어요」로 보여요)</span>'}</summary>
+          <p class="muted" style="margin:4px 0 8px">브랜드 화면 「워런티 규정」 탭 내용이에요. 제조사 공식 홈페이지 규정을 옮겨 적어 주세요. 굵게 보일 부분은 **이렇게** 별표 두 개로 감싸요.</p>
+          ${field("w:"+i+":p","보증 기간표 (한 줄에 하나: 대상 | 기간)",wText(b,"p"),"",1)}
+          ${field("w:"+i+":who","누가 보증받나요",wText(b,"who"),"",1)}
+          ${field("w:"+i+":ex","보증되지 않는 경우 (한 줄에 하나)",wText(b,"ex"),"",1)}
+          ${field("w:"+i+":claim","제조사 기준 청구 방법 (한 줄에 하나)",wText(b,"claim"),"",1)}
+          ${field("w:"+i+":src","원문 링크 (한 줄에 하나: 이름 | https://주소)",wText(b,"src"),"",1)}</details></div>`).join("");
   }else if(tab==="faq"){
     const list=DATA.faq.map((f,i)=>[f,i]).filter(([f])=>!faqFilter||(f.q+f.a).includes(faqFilter)||(f.b||[]).some(x=>x.includes(faqFilter)));
     h=`<div class="row" style="margin-bottom:12px"><h2 style="margin:0">자주 발생하는 문제·FAQ</h2><span class="muted">${DATA.faq.length}개</span><span class="sp"></span>
@@ -141,7 +148,12 @@ function render(){
 }
 function field(p,label,val,em,area){
   return `<label class="f"><span>${esc(label)}</span>${area?`<textarea data-p="${p}">${esc(val)}</textarea>`:`<input type="text" data-p="${p}" value="${esc(val)}">`}${em?`<em>${esc(em)}</em>`:""}</label>`}
+function wText(b,k){const w=b.warranty||{},v=w[k];if(k==="who")return v||"";if(k==="p")return(v||[]).map(x=>x.join(" | ")).join("\n");if(k==="src")return(v||[]).map(x=>x.t+" | "+x.u).join("\n");return(v||[]).join("\n")}
+function setW(i,k,v){const b=DATA.brands[i];const w=b.warranty||{p:[],who:"",ex:[],claim:[],src:[]};const L=v.split("\n").map(x=>x.trim()).filter(Boolean),two=x=>{const j=x.indexOf("|");return j<0?[x,""]:[x.slice(0,j).trim(),x.slice(j+1).trim()]};
+  if(k==="who")w.who=v.trim();else if(k==="p")w.p=L.map(two);else if(k==="src")w.src=L.map(two).map(([t,u])=>({t,u})).filter(x=>/^https?:\/\//.test(x.u));else w[k]=L;
+  b.warranty=w}
 function setP(p,v){const a=p.split(":");
+  if(a[0]==="w")return setW(+a[1],a[2],v);
   if(a[0]==="s")DATA.settings[a[1]]=v;
   else if(a[0]==="b")DATA.brands[+a[1]][a[2]]=a[2]==="order"?Number(v)||0:v;
   else if(a[0]==="d")DATA.brands[+a[1]].docs[+a[2]][a[3]]=v.trim();

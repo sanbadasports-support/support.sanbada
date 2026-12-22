@@ -72,6 +72,9 @@ function validate(c) {
   if (!c.settings || typeof c.settings !== "object" || !Object.values(c.settings).every(str)) return "설정 형식 오류";
   if (!Array.isArray(c.brands) || !c.brands.every((b) => b && str(b.id) && str(b.name) && str(b.kind) && Array.isArray(b.docs) && b.docs.every((d) => str(d.t) && str(d.u ?? "") && (!d.u || /^https?:\/\//.test(d.u))))) return "브랜드 형식 오류 (자료 링크는 https:// 로 시작해야 해요)";
   if (!Array.isArray(c.faq) || c.faq.length > 500 || !c.faq.every((f) => f && str(f.q) && f.q.trim() && str(f.a) && f.a.trim() && str(f.t ?? "") && Array.isArray(f.b) && Array.isArray(f.c))) return "FAQ 형식 오류 (질문·답은 비울 수 없어요)";
+  const wOk = (w) => w == null || (typeof w === "object" && str(w.who ?? "") && ["p", "ex", "claim", "src"].every((k) => w[k] == null || Array.isArray(w[k])) &&
+    (w.p || []).every((x) => Array.isArray(x) && x.every(str)) && [...(w.ex || []), ...(w.claim || [])].every(str) && (w.src || []).every((d) => d && str(d.t) && /^https?:\/\//.test(d.u || "")));
+  if (!c.brands.every((b) => wOk(b.warranty))) return "워런티 규정 형식 오류 (원문 링크는 https:// 로 시작해야 해요)";
   if (c.settings.dealerFinder && !/^https?:\/\//.test(c.settings.dealerFinder)) return "대리점 찾기 링크는 https:// 로 시작해야 해요";
   return "";
 }
