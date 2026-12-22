@@ -420,7 +420,14 @@ const CONTENT={
   photoNote:"사진은 올릴 때 자동으로 줄여서 보내요. 소음 영상은 접수 후 진행 조회의 「추가 자료 올리기」로 보내 주세요.",
   enveReceipt:"ENVE는 수기 간이영수증을 인정하지 않아요. 카드 매출전표, 현금영수증, 세금계산서 중 하나를 올려 주세요.",
   cannondaleReceipt:"Cannondale은 종이 워런티 카드를 증빙으로 인정하지 않아요.",
-  contactDealer:"진행 상황은 대리점 등록 연락처로 카카오 알림톡(안 되면 문자)을 보내 드려요.",
+  contactDealer:"진행 상황은 대리점 등록 연락처로 카카오 알림톡(안 되면 문자)과 매장 대표 이메일로 보내 드려요.",
+  optInfoTitle:"소비자 정보",
+  optInfoHint:"아래는 필요한 경우만 기입하세요.",
+  dmailHint:"매장 대표 이메일(매장당 하나)이에요. 접수 확인과 진행 과정 메일이 이 주소로 가요. 바꾸면 대표 이메일도 바뀌어요.",
+  dmailHintNew:"아직 매장 대표 이메일이 없어요. 넣으면 대표 이메일로 저장되고 접수 확인과 진행 과정 메일이 이 주소로 가요.",
+  dmailHintStaff:"매장 대표 이메일로 진행 과정 메일이 가요. 바꾸려면 사장님이 「우리 매장 관리」 화면에서 바꿔 주세요.",
+  dmailHintStaffNew:"아직 매장 대표 이메일이 없어요. 사장님이 「우리 매장 관리」 화면에서 등록할 수 있어요.",
+  staffMailSub:"A/S 접수 확인과 진행 과정(입고·수리·부품 대기·발송) 메일을 받을 주소예요. 매장마다 하나만 등록돼요. 접수할 때 매장 대표 이메일에 자동으로 들어가요.",
   contactSub:"진행 상황은 이 연락처로 카카오 알림톡(안 되면 문자)을 보내 드려요.",
   doneSub:"접수번호를 꼭 저장해 주세요. 진행 조회와 문의에 쓰여요.",
   trackSub:"접수할 때 받은 접수번호와 연락처 뒤 4자리를 넣어 주세요. 대리점 접수는 대리점 번호나 소비자 번호 모두 돼요.",
@@ -672,7 +679,7 @@ function apply(bid){
       ${c?`<div class="field"><label for="f-name">성함<span class="req">*</span></label><input id="f-name" type="text" value="${esc(F.name)}" autocomplete="name"></div>
       <div class="field"><label for="f-phone">연락처<span class="req">*</span></label><input id="f-phone" type="tel" inputmode="numeric" value="${esc(F.phone)}" placeholder="010-0000-0000" autocomplete="tel"></div>
       <div class="field"><label for="f-email">이메일</label><input id="f-email" type="email" value="${esc(F.email)}" placeholder="선택 항목" autocomplete="email"></div>`
-        :`<div class="optsect"><div class="optsect-h"><b>소비자 정보</b> <span class="badge-opt">선택 사항</span></div><p class="hint" style="margin:2px 0 14px">아래는 필요한 경우만 기입하세요.</p>
+        :`<div class="optsect"><div class="optsect-h"><b>${tx("optInfoTitle")}</b> <span class="badge-opt">선택 사항</span></div><p class="hint" style="margin:2px 0 14px">${tx("optInfoHint")}</p>
       <div class="field"><label for="f-cname">소비자 성함</label><input id="f-cname" type="text" value="${esc(F.cname)}"></div>
       <div class="field" style="margin-bottom:0"><label for="f-phone">소비자 연락처</label><input id="f-phone" type="tel" inputmode="numeric" value="${esc(F.phone)}" placeholder="010-0000-0000" autocomplete="tel"></div></div>`}
       ${F.who==="hq"?`<div class="field"><label for="f-staff">접수 직원</label><input id="f-staff" type="text" value="${esc(F.staff)}"></div>`:""}
@@ -800,13 +807,12 @@ async function loadDealerMail(){
   const i=document.getElementById("f-dmail");if(!i)return;
   if(!i.value.trim()&&F.dmail0){i.value=F.dmail0;F.dmail=F.dmail0}
   i.placeholder="예: store@example.com";
-  const h=document.getElementById("dm-hint");if(h&&r&&r.ok)h.textContent=dmHint();
+  const h=document.getElementById("dm-hint");if(h&&r&&r.ok)h.innerHTML=dmHint();
 }
 function dmHint(){
   const st=ME&&ME.role==="staff";
-  if(st)return F.dmail0===""?"아직 매장 대표 이메일이 없어요. 사장님이 「우리 매장 직원」 화면에서 등록할 수 있어요.":"매장 대표 이메일로 진행 과정 메일이 가요. 바꾸려면 사장님이 「우리 매장 직원」 화면에서 바꿔 주세요.";
-  if(F.dmail0==="")return"아직 매장 대표 이메일이 없어요. 넣으면 대표 이메일로 저장되고 접수 확인과 진행 과정 메일이 이 주소로 가요.";
-  return"매장 대표 이메일(매장당 하나)이에요. 접수 확인과 진행 과정 메일이 이 주소로 가요. 바꾸면 대표 이메일도 바뀌어요.";
+  if(st)return tx(F.dmail0===""?"dmailHintStaffNew":"dmailHintStaff");
+  return tx(F.dmail0===""?"dmailHintNew":"dmailHint");
 }
 async function saveDealerMail(){
   if(ME&&ME.role==="staff")return;
@@ -1041,7 +1047,7 @@ function privacyPage(){
 function staffPage(){
   if(ME.role==="staff"){app.innerHTML=`<div class="wrap narrow"><div class="card"><h2>우리 매장 직원</h2><p class="sub">직원 관리는 사장님(대리점에 등록된 번호)만 할 수 있어요.</p></div></div>`;return}
   app.innerHTML=`<div class="wrap narrow"><div class="crumb"><a href="#home">지원 홈</a> › 우리 매장 직원</div>
-    <form class="card" id="ef" novalidate style="margin-bottom:18px"><h2>매장 대표 이메일</h2><p class="sub">A/S 접수 확인과 진행 과정(입고·수리·부품 대기·발송) 메일을 받을 주소예요. 매장마다 하나만 등록돼요. 접수할 때 매장 이메일에 자동으로 들어가요.</p>
+    <form class="card" id="ef" novalidate style="margin-bottom:18px"><h2>매장 대표 이메일</h2><p class="sub">${tx("staffMailSub")}</p>
       <div class="field"><label for="e-mail">대표 이메일</label><input id="e-mail" type="email" maxlength="100" placeholder="불러오는 중…" autocomplete="email"></div>
       <button class="btn" type="submit" id="ego">저장</button><div class="err" id="eerr" role="alert"></div><p class="hint" id="eok" style="margin-top:8px"></p></form>
     <form class="card" id="sf" novalidate><h2>우리 매장 직원</h2><p class="sub">여기 등록한 직원은 자기 휴대폰으로 인증하고 <b>${esc(ME.name)}</b>으로 로그인해요. 접수할 때 매장 담당자에 이름이 자동으로 들어가요. 퇴사하면 삭제해 주세요. 삭제하면 바로 로그인이 풀려요.</p>
