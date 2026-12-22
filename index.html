@@ -453,7 +453,7 @@ const BRANDS=[
  {id:"fabric",name:"Fabric",kind:"안장 · 그립",img:0,docs:[{t:"Fabric 자주 묻는 질문 (레일 토크·무게 제한 등, 공식)",u:"https://fabric.cc/pages/faqs"}],order:22},
  {id:"readygo",name:"ReadyGo",kind:"후미등 · 멀티툴",img:0,docs:[],order:23}
 ];
-// 브랜드별 제조사 공식 보증 규정 (각 브랜드 공식 홈페이지 원문을 한국어로 옮김, 2026-12 확인). 원문 링크 src. 규정이 바뀌면 여기만 고치면 됨.
+// 브랜드별 제조사 공식 보증 규정 기본값 (공식 홈페이지 원문을 한국어로 옮김, 2026-12 확인). 실제 화면은 data/content.json brands[].warranty(관리자 페이지에서 수정)가 있으면 그것을 씀.
 const PACIFIC_W={p:[["프레임","인도일로부터 2년 (정상 사용, 최초 구매자)"],["일반 부품 (포크·안장·시트포스트·변속 레버·변속기·크랭크·BB·허브·카세트·핸들바·스템·브레이크·페달·흙받이·짐받이·베어링·링크)","1년"],["소모품 (타이어·튜브·림·스포크·체인·브레이크 패드·로터·케이블·그립·윤활유·도장 마감)","보증 제외 (부품·공임 유상)"],["연장 보증","정비 기록이 모두 있으면 최초 2년이 끝나기 전 공식 온라인 스토어에서 2년 추가 구매 가능"]],
   who:"공식 대리점·유통사에서 산 새 자전거만, 구매한 지역에서만 보증됩니다. 판매점이 구매 시 온라인 보증 등록(CRM)을 해야 합니다.",
   ex:["병행수입·비공식 판매 제품","순정이 아닌 부품·액세서리","외관·주관적 불만","소모품·정기 정비 부품","임의 재도장","경기 사용, 대여(렌털) 사용","사고, 부주의, 남용, 잘못된 보관·운송","천재지변"],
@@ -666,7 +666,7 @@ function brand(id){
     body=`<div class="chips" role="group" aria-label="증상 분류"><button class="chip" data-cat="" aria-pressed="${!brandCat}">전체</button>${cats.map(c=>`<button class="chip" data-cat="${c.id}" aria-pressed="${brandCat===c.id}">${c.name}</button>`).join("")}</div>
       <div class="faq">${list.length?list.map(f=>faqItem(f,false,b.id)).join(""):`<p class="hint" style="padding:14px 0">이 분류에는 아직 안내가 없어요. 바로 접수해 주시면 담당자가 확인해 드려요.</p>`}</div>`;
   }else if(brandTab==="warranty"){
-    const w=WARRANTY[b.id],li=a=>`<ul class="wlist">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+    const w0=("warranty" in b)?b.warranty:WARRANTY[b.id],w=w0&&(w0.p||[]).length?w0:null,li=a=>`<ul class="wlist">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
     body=(w?`<p class="hint" style="margin-top:0">${esc(b.name)} 공식 홈페이지의 보증 규정을 한국어로 옮겼어요(2026년 12월 확인). 규정은 바뀔 수 있고, 원문과 다르면 원문이 우선해요.</p>
       <div class="wtable-wrap"><table class="wtable"><thead><tr><th>대상</th><th>보증 기간</th></tr></thead><tbody>${w.p.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table></div>
       <h3 class="wh">누가 보증받나요</h3><p>${esc(w.who)}</p>
