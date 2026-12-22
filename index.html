@@ -362,6 +362,21 @@ main{padding-block:0 96px}
   .review dt{padding-bottom:2px}
   .review dd{padding-bottom:12px}
 }
+/* 브랜드 화면 공지 목록 (리콜·서비스 안내·공지) */
+.bnotices{margin-top:16px;display:grid;gap:8px}
+.bn{border-radius:14px;background:var(--soft);border-left:4px solid var(--muted);padding:0}
+.bn summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:13px 16px;font-weight:600;font-size:15px}
+.bn summary::-webkit-details-marker{display:none}
+.bn summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);flex:none}
+.bn[open] summary::after{transform:rotate(-135deg)}
+.bn-tag{flex:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surface);color:var(--muted)}
+.bn-body{padding:0 16px 14px;font-size:15px;line-height:1.65}
+.bn-body p{margin:0;white-space:pre-line}
+.bn-links{margin:8px 0 0;padding-left:18px}
+.bn-recall{background:var(--warn-soft);border-left-color:var(--warn)}
+.bn-recall .bn-tag{color:#fff;background:var(--warn)}
+.bn-guide{background:var(--accent-soft);border-left-color:var(--accent)}
+.bn-guide .bn-tag{color:var(--accent-ink,#fff);background:var(--accent)}
 </style>
 </head>
 <body>
@@ -597,6 +612,20 @@ const FAQ=[
  {q:"가변(드롭퍼) 시트포스트가 안 내려가거나 저절로 내려가요",t:"A/S·수리",b:["crankbrothers","cannondale","santacruz"],c:["parts","drive"],a:"1) 안 움직일 때: 레버 케이블 장력을 먼저 봅니다. 케이블이 늘어나면 레버를 끝까지 당겨도 작동하지 않습니다.\n2) 시트 클램프를 너무 세게 조이면 포스트 몸통이 눌려 움직이지 않습니다. 프레임에 적힌 토크로 다시 조여 보세요.\n3) 앉으면 조금씩 내려가거나 위아래 유격이 있으면 내부 카트리지 문제일 수 있습니다. 내부는 분해하지 말고 대리점으로 보내 주세요.\n4) 접수 때 작동 영상과 포스트 모델·길이를 함께 알려 주세요."}
 ];
 /* ===== 데이터 불러오기: data/*.json 이 있으면 쓰고, 없으면(파일로 열었을 때 등) 이 파일 안의 기본값을 씀 ===== */
+/* 브랜드 화면 공지 목록 (관리자 「공지」 탭 → content.json notices). 비어 있으면 안 보임 */
+let NOTICES=[];
+const NTYPE={recall:"리콜",guide:"서비스 안내",info:"공지"};
+function noticesFor(bid){
+  const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const list=NOTICES.filter(n=>n&&n.on!==false&&n.title&&(!Array.isArray(n.b)||!n.b.length||n.b.includes(bid))&&(!n.until||n.until>=today));
+  return list.filter(n=>n.type==="recall").concat(list.filter(n=>n.type!=="recall"));
+}
+function noticeBox(bid){
+  const list=noticesFor(bid);if(!list.length)return"";
+  return `<div class="bnotices">${list.map(n=>{const t=NTYPE[n.type]?n.type:"info",links=(n.links||[]).filter(l=>l&&/^https:\/\//.test(l.u||""));
+    return `<details class="bn bn-${t}" ${t==="recall"||list.length===1?"open":""}><summary><span class="bn-tag">${NTYPE[t]}</span><span class="bn-title">${esc(n.title)}</span></summary>
+      <div class="bn-body">${n.body?`<p>${esc(n.body)}</p>`:""}${links.length?`<ul class="bn-links">${links.map(l=>`<li><a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.t||"자세히 보기")} ↗</a></li>`).join("")}</ul>`:""}</div></details>`}).join("")}</div>`;
+}
 let DEALERS=JSON.parse(document.getElementById("dealers-embed").textContent);
 async function getJSON(p){if(location.protocol==="file:")return null;try{const r=await fetch(p+"?v="+Math.floor(Date.now()/6e5),{cache:"no-store"});if(!r.ok)return null;return await r.json()}catch(e){return null}}
 async function loadData(){
@@ -604,6 +633,7 @@ async function loadData(){
   if(Array.isArray(d)&&d.length>50)DEALERS=d;
   if(c&&typeof c==="object"){
     if(c.settings)Object.assign(CONTENT,c.settings);
+    if(Array.isArray(c.notices))NOTICES=c.notices;
     if(Array.isArray(c.faq)&&c.faq.length){FAQ.length=0;c.faq.forEach(x=>FAQ.push(x))}
     if(Array.isArray(c.brands)&&c.brands.length){c.brands.forEach(nb=>{const o=BRANDS.find(b=>b.id===nb.id);if(o)Object.assign(o,nb);else BRANDS.push(nb)});
       BRANDS.sort((a,b)=>(a.order??99)-(b.order??99))}
@@ -687,6 +717,7 @@ function brand(id){
     <div class="crumb"><a href="#home">지원 홈</a> › ${esc(b.name)}</div>
     <div class="bhead"><div><h1>${esc(b.name)} 지원</h1><p>${esc(b.kind)}</p></div></div>
     ${b.id==="garmin"?`<div class="note warn" style="margin-top:12px">${tx("garminNote")}</div>`:""}
+    ${noticeBox(b.id)}
     <div class="tabs" role="tablist">${tabs.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${brandTab===k}">${n}</button>`).join("")}</div>
     <div class="panel">${body}</div>
     <div class="cta"><div><h3>${tx("ctaTitle")}</h3><p>${tx("ctaText")}</p></div>

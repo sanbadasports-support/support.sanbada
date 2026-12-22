@@ -34,7 +34,7 @@ nav.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink)
 h2{font-size:20px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 16px;font-size:14px}
 label.f{display:block;margin-bottom:14px}label.f>span{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
 label.f>em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:3px}
-input[type=text],input[type=url],input[type=number],textarea{width:100%;font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+input[type=text],input[type=url],input[type=number],input[type=date],select,textarea{width:100%;font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 textarea{min-height:84px;resize:vertical}
 input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .changed{border-color:var(--accent)!important;background:var(--accent-soft)!important}
@@ -81,14 +81,15 @@ const TEXTS=[
  ["doneSub","접수 완료 화면 안내"],["trackSub","진행 조회 화면 설명"]];
 const CATS=[["frame","프레임·도장"],["drive","변속·브레이크"],["wheel","휠·타이어"],["noise","소음·유격"],["elec","충전·모터·에러"],["fold","접이 구조"],["parts","부품 구매"],["etc","기타"]];
 const TAGS=["A/S·수리","워런티","접수 방법","진행 문의","제품·부품","정품등록","타사 안내"];
-const TABS=[["basic","기본 설정"],["texts","화면 안내 문구"],["brands","브랜드·자료"],["faq","자주 발생하는 문제"],["history","변경 기록"]];
+const NTYPES=[["recall","리콜"],["guide","서비스 안내"],["info","공지"]];
+const TABS=[["basic","기본 설정"],["notices","공지"],["texts","화면 안내 문구"],["brands","브랜드·자료"],["faq","자주 발생하는 문제"],["history","변경 기록"]];
 
 let DATA=null, ORIG="", SHA="", tab="basic", faqFilter="";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{"Content-Type":"application/json"},credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||("오류 "+r.status)),{status:r.status,body:j});return j};
 
 async function load(){
-  try{const j=await api("/api/content");DATA=j.content;SHA=j.sha;ORIG=JSON.stringify(DATA);$("#who").textContent=j.user?" · "+j.user:"";
+  try{const j=await api("/api/content");DATA=j.content;if(!Array.isArray(DATA.notices))DATA.notices=[];SHA=j.sha;ORIG=JSON.stringify(DATA);$("#who").textContent=j.user?" · "+j.user:"";
     if(j.site)$("#siteLink").href=j.site;render()}
   catch(e){$("#main").innerHTML=`<div class="msg err">내용을 불러오지 못했어요: ${esc(e.message)}</div>`}
 }
@@ -106,6 +107,23 @@ function render(){
   }else if(tab==="texts"){
     h=`<div class="card"><h2>화면 안내 문구</h2><p class="sub">접수·조회 화면의 도움말과 안내예요. 비우면 그 문구가 안 보여요.</p>
       ${TEXTS.map(([k,n])=>field("s:"+k,n,S[k],"",(S[k]||"").length>40)).join("")}</div>`;
+  }else if(tab==="notices"){
+    h=`<div class="row" style="margin-bottom:12px"><h2 style="margin:0">브랜드 화면 공지</h2><span class="muted">${DATA.notices.length}개</span><span class="sp"></span><button class="btn" id="addNotice">+ 새 공지</button></div>
+      <p class="sub">브랜드 화면 맨 위(탭 위)에 보여요. 브랜드를 하나도 고르지 않으면 <b>모든 브랜드</b>에 보여요. 리콜은 항상 맨 위에 펼쳐진 채로 보이고, 나머지는 제목만 보이다가 누르면 펼쳐져요. 서비스 안내서 같은 PDF는 구글 드라이브 공유 링크를 「링크」에 붙여 넣으면 돼요.</p>`+
+      (DATA.notices.length?"":`<div class="card muted">아직 공지가 없어요. 「+ 새 공지」를 눌러 주세요.</div>`)+
+      DATA.notices.map((n,i)=>`<div class="card"><div class="row" style="margin-bottom:10px"><label style="display:inline-flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-non="${i}" ${n.on!==false?"checked":""}> 사이트에 보이기</label>
+          <span class="muted">${(n.b||[]).length?esc(n.b.map(id=>(DATA.brands.find(b=>b.id===id)||{name:id}).name).join(", ")):"모든 브랜드"}</span></div>
+        <div class="row" style="align-items:flex-start">
+          <label class="f" style="width:150px"><span>종류</span><select data-p="n:${i}:type">${NTYPES.map(([k,t])=>`<option value="${k}" ${(n.type||"info")===k?"selected":""}>${t}</option>`).join("")}</select></label>
+          <label class="f" style="flex:1;min-width:200px"><span>제목</span><input type="text" data-p="n:${i}:title" value="${esc(n.title)}" placeholder="예: ○○ 모델 포크 리콜 안내"></label>
+          <label class="f" style="width:170px"><span>게시 종료일 (선택)</span><input type="date" data-p="n:${i}:until" value="${esc(n.until)}"></label></div>
+        ${field("n:"+i+":body","내용 (줄바꿈 그대로 보여요)",n.body,"",true)}
+        <span style="font-size:13px;font-weight:600">링크 (PDF·안내서·제조사 공지 등)</span><p class="muted" style="margin:2px 0 8px">https:// 로 시작하는 주소만 보여요.</p>
+        ${(n.links||[]).map((l,j)=>`<div class="doc"><input type="text" data-p="nl:${i}:${j}:t" value="${esc(l.t)}" placeholder="링크 이름 (예: 서비스 안내서 PDF)"><input type="url" data-p="nl:${i}:${j}:u" value="${esc(l.u)}" placeholder="https://"><button class="btn danger sm" data-del-nl="${i}:${j}">삭제</button></div>`).join("")}
+        <button class="btn ghost sm" data-add-nl="${i}">+ 링크 추가</button>
+        <div class="f" style="margin:14px 0"><span style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">보일 브랜드 (안 고르면 모든 브랜드)</span><div class="chips">
+          ${DATA.brands.map(b=>`<label><input type="checkbox" data-nb="${i}:${b.id}" ${(n.b||[]).includes(b.id)?"checked":""}>${esc(b.name)}</label>`).join("")}</div></div>
+        <div class="row"><button class="btn ghost sm" data-nmv="${i}:-1">위로</button><button class="btn ghost sm" data-nmv="${i}:1">아래로</button><span class="sp"></span><button class="btn danger sm" data-del-n="${i}">이 공지 삭제</button></div></div>`).join("");
   }else if(tab==="brands"){
     h=`<p class="sub">브랜드 이름·설명·순서와 「매뉴얼·자료」 탭의 링크를 고쳐요. 브랜드 추가·삭제는 접수 자동화와 연결돼 있어 개발 수정이 필요해요.</p>`+
       DATA.brands.map((b,i)=>`<div class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">${esc(b.name)}</h2><span class="muted">${esc(b.id)}</span></div>
@@ -145,7 +163,9 @@ function setP(p,v){const a=p.split(":");
   if(a[0]==="s")DATA.settings[a[1]]=v;
   else if(a[0]==="b")DATA.brands[+a[1]][a[2]]=a[2]==="order"?Number(v)||0:v;
   else if(a[0]==="d")DATA.brands[+a[1]].docs[+a[2]][a[3]]=v.trim();
-  else if(a[0]==="f")DATA.faq[+a[1]][a[2]]=v;}
+  else if(a[0]==="f")DATA.faq[+a[1]][a[2]]=v;
+  else if(a[0]==="n")DATA.notices[+a[1]][a[2]]=v;
+  else if(a[0]==="nl")DATA.notices[+a[1]].links[+a[2]][a[3]]=v.trim();}
 function bind(){
   const m=$("#main");
   m.querySelectorAll("[data-p]").forEach(e=>e.oninput=()=>{setP(e.dataset.p,e.value);dirty();
@@ -157,11 +177,20 @@ function bind(){
   m.querySelectorAll("[data-del-faq]").forEach(e=>e.onclick=()=>{const i=+e.dataset.delFaq;if(!confirm(`「${DATA.faq[i].q}」 항목을 지울까요? 저장하기 전까지는 「변경 취소」로 되돌릴 수 있어요.`))return;DATA.faq.splice(i,1);render()});
   m.querySelectorAll("[data-add-doc]").forEach(e=>e.onclick=()=>{const b=DATA.brands[+e.dataset.addDoc];(b.docs=b.docs||[]).push({t:"",u:""});render()});
   m.querySelectorAll("[data-del-doc]").forEach(e=>e.onclick=()=>{const [i,j]=e.dataset.delDoc.split(":").map(Number);DATA.brands[i].docs.splice(j,1);render()});
+  m.querySelectorAll("[data-non]").forEach(e=>e.onchange=()=>{DATA.notices[+e.dataset.non].on=e.checked;dirty()});
+  m.querySelectorAll("[data-nb]").forEach(e=>e.onchange=()=>{const [i,b]=e.dataset.nb.split(":");const n=DATA.notices[+i];n.b=(n.b||[]).filter(x=>x!==b);if(e.checked)n.b.push(b);n.b.sort((x,y)=>DATA.brands.findIndex(z=>z.id===x)-DATA.brands.findIndex(z=>z.id===y));render()});
+  m.querySelectorAll("[data-nmv]").forEach(e=>e.onclick=()=>{const [i,dir]=e.dataset.nmv.split(":").map(Number);const j=i+dir,L=DATA.notices;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];render()});
+  m.querySelectorAll("[data-del-n]").forEach(e=>e.onclick=()=>{const i=+e.dataset.delN;if(!confirm(`「${DATA.notices[i].title||"새 공지"}」 공지를 지울까요? 저장하기 전까지는 「변경 취소」로 되돌릴 수 있어요.`))return;DATA.notices.splice(i,1);render()});
+  m.querySelectorAll("[data-add-nl]").forEach(e=>e.onclick=()=>{const n=DATA.notices[+e.dataset.addNl];(n.links=n.links||[]).push({t:"",u:""});render()});
+  m.querySelectorAll("[data-del-nl]").forEach(e=>e.onclick=()=>{const [i,j]=e.dataset.delNl.split(":").map(Number);DATA.notices[i].links.splice(j,1);render()});
+  const an=$("#addNotice");if(an)an.onclick=()=>{DATA.notices.unshift({on:true,type:"info",title:"",body:"",b:[],links:[],until:""});render()};
   const ff=$("#ff");if(ff){ff.oninput=()=>{faqFilter=ff.value.trim();const pos=ff.selectionStart;render();const n=$("#ff");n.focus();n.setSelectionRange(pos,pos)}}
   const af=$("#addFaq");if(af)af.onclick=()=>{const f={q:"",a:"",t:"A/S·수리",b:[],c:["etc"]};Object.defineProperty(f,"_open",{value:true,enumerable:false,configurable:true,writable:true});DATA.faq.unshift(f);faqFilter="";render()};
 }
 $("#undo").onclick=()=>{if(confirm("저장하지 않은 변경을 모두 되돌릴까요?")){DATA=JSON.parse(ORIG);render()}};
 $("#save").onclick=async()=>{
+  const nb=DATA.notices.findIndex(n=>!String(n.title||"").trim()||(n.links||[]).some(l=>!/^https:\/\//.test(l.u||"")));
+  if(nb>=0){alert("제목이 비어 있거나 링크가 https:// 로 시작하지 않는 공지가 있어요. 고치거나 지워 주세요.");tab="notices";render();return}
   const bad=DATA.faq.findIndex(f=>!f.q.trim()||!f.a.trim());
   if(bad>=0){alert("질문이나 답이 비어 있는 FAQ가 있어요. 채우거나 지워 주세요.");tab="faq";faqFilter="";render();return}
   const btn=$("#save");btn.disabled=true;btn.textContent="저장 중…";
@@ -178,6 +207,7 @@ function summary(){const o=JSON.parse(ORIG),c=[];
   const ks=new Set([...Object.keys(o.settings),...Object.keys(DATA.settings)]);
   ks.forEach(k=>{if((o.settings[k]??"")!==(DATA.settings[k]??"")){const n=[...BASIC,...TEXTS].find(x=>x[0]===k);c.push(n?n[1]:k)}});
   if(JSON.stringify(o.brands)!==JSON.stringify(DATA.brands))c.push("브랜드·자료");
+  if(JSON.stringify(o.notices||[])!==JSON.stringify(DATA.notices||[]))c.push("공지");
   const oq=o.faq.map(f=>f.q),nq=DATA.faq.map(f=>f.q);
   const add=nq.filter(q=>!oq.includes(q)).length,del=oq.filter(q=>!nq.includes(q)).length;
   if(add)c.push(`FAQ ${add}개 추가`);if(del)c.push(`FAQ ${del}개 삭제`);

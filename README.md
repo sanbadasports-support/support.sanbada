@@ -12,6 +12,7 @@
 | 고치고 싶은 것 | 관리자 페이지 탭 |
 |---|---|
 | 공지 띠, 전화·주소·운영 시간, 첫 화면 문구, 대리점 찾기 링크, 개인정보 동의 문구 | 기본 설정 |
+| 브랜드 화면 공지 (리콜·서비스 안내·공지, 전 브랜드 또는 특정 브랜드, 링크·PDF, 게시 종료일) | 공지 |
 | 접수·조회 화면의 도움말·안내 문구 20개 | 화면 안내 문구 |
 | 브랜드 이름·설명·순서, 「매뉴얼·자료」 링크 | 브랜드·자료 |
 | 자주 묻는 질문 / 자주 발생하는 문제 (추가·삭제·순서·브랜드·증상 분류) | 자주 발생하는 문제 |
@@ -47,12 +48,14 @@ CNAME               GitHub Pages 도메인 (팀장 확인 후 추가: support.sa
                "heroTitle":"...", "heroText":"...", "dealerFinder":"https://...", "consent":"HTML 허용(<b>, <br>)"},
   "brands": [{"id":"cannondale","name":"Cannondale","kind":"로드 · MTB · 전기자전거","order":1,
               "docs":[{"t":"사용 설명서 (PDF)","u":"https://..."}]}],
-  "faq":    [{"q":"질문","a":"답(줄바꿈 \n)","t":"꼬리표","b":["cannondale"],"c":["elec"]}]
+  "faq":    [{"q":"질문","a":"답(줄바꿈 \n)","t":"꼬리표","b":["cannondale"],"c":["elec"]}],
+  "notices":[{"on":true,"type":"recall|guide|info","title":"제목","body":"내용(줄바꿈 \n)","b":[],"links":[{"t":"안내서 PDF","u":"https://..."}],"until":"2027-03-31"}]
 }
 ```
 - 브랜드 코드: cannondale, birdy, strida, carryme, besv, enve, chapter2, linku, reach, garmin
 - 증상 분류 코드: frame 프레임·도장, drive 변속·브레이크, wheel 휠·타이어, noise 소음·유격, elec 충전·모터·에러(전기자전거만), fold 접이 구조(폴딩만), parts 부품 구매, etc 기타
 - `b` 가 비어 있으면 모든 브랜드 공통 FAQ(첫 화면에도 보임)
+- `notices`(관리자 「공지」 탭): 브랜드 화면 탭 위 공지 목록. `b` 비면 모든 브랜드, `on:false`면 숨김, `until`(YYYY-MM-DD) 지나면 자동 숨김, 리콜(`recall`)은 맨 위·펼친 채로.
 - 브랜드를 새로 넣으면 접수 단계·Make 접수 시나리오(브랜드 라벨 switch)에도 같은 코드를 추가해야 합니다.
 
 ## 3. 접수·조회가 먼데이로 가는 길 (웹훅 계약)

@@ -72,6 +72,7 @@ function validate(c) {
   if (!c.settings || typeof c.settings !== "object" || !Object.values(c.settings).every(str)) return "설정 형식 오류";
   if (!Array.isArray(c.brands) || !c.brands.every((b) => b && str(b.id) && str(b.name) && str(b.kind) && Array.isArray(b.docs) && b.docs.every((d) => str(d.t) && str(d.u ?? "") && (!d.u || /^https?:\/\//.test(d.u))))) return "브랜드 형식 오류 (자료 링크는 https:// 로 시작해야 해요)";
   if (!Array.isArray(c.faq) || c.faq.length > 500 || !c.faq.every((f) => f && str(f.q) && f.q.trim() && str(f.a) && f.a.trim() && str(f.t ?? "") && Array.isArray(f.b) && Array.isArray(f.c))) return "FAQ 형식 오류 (질문·답은 비울 수 없어요)";
+  if (c.notices !== undefined && (!Array.isArray(c.notices) || c.notices.length > 100 || !c.notices.every((n) => n && str(n.title) && n.title.trim() && str(n.body ?? "") && ["recall", "guide", "info"].includes(n.type ?? "info") && str(n.until ?? "") && (n.b === undefined || (Array.isArray(n.b) && n.b.every(str))) && (n.links === undefined || (Array.isArray(n.links) && n.links.every((l) => l && str(l.t ?? "") && str(l.u) && /^https:\/\//.test(l.u))))))) return "공지 형식 오류 (제목은 비울 수 없고, 링크는 https:// 로 시작해야 해요)";
   if (c.settings.dealerFinder && !/^https?:\/\//.test(c.settings.dealerFinder)) return "대리점 찾기 링크는 https:// 로 시작해야 해요";
   return "";
 }
