@@ -117,7 +117,7 @@ function render(){
         ${(b.docs||[]).map((d,j)=>`<div class="doc"><input type="text" data-p="d:${i}:${j}:t" value="${esc(d.t)}" placeholder="자료 이름"><input type="url" data-p="d:${i}:${j}:u" value="${esc(d.u)}" placeholder="https://"><button class="btn danger sm" data-del-doc="${i}:${j}">삭제</button></div>`).join("")}
         <button class="btn ghost sm" data-add-doc="${i}">+ 자료 추가</button>
         <details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">워런티 규정 ${(b.warranty&&(b.warranty.p||[]).length)?"":'<span class="muted">(비어 있음 · 사이트에 「규정을 찾지 못했어요」로 보여요)</span>'}</summary>
-          <p class="muted" style="margin:4px 0 8px">브랜드 화면 「워런티 규정」 탭 내용이에요. 제조사 공식 홈페이지 규정을 옮겨 적어 주세요.</p>
+          <p class="muted" style="margin:4px 0 8px">브랜드 화면 「워런티 규정」 탭 내용이에요. 제조사 공식 홈페이지 규정을 옮겨 적어 주세요. 굵게 보일 부분은 **이렇게** 별표 두 개로 감싸요.</p>
           ${field("w:"+i+":p","보증 기간표 (한 줄에 하나: 대상 | 기간)",wText(b,"p"),"",1)}
           ${field("w:"+i+":who","누가 보증받나요",wText(b,"who"),"",1)}
           ${field("w:"+i+":ex","보증되지 않는 경우 (한 줄에 하나)",wText(b,"ex"),"",1)}
