@@ -1130,7 +1130,7 @@ function staffPage(){
 
 /* ---------- 로그인 화면 ---------- */
 function login(next){
-  next=next||"apply";
+  next=next||"home";
   if(ME){location.hash=next;return}
   let ch="",useHid=!!HID;
   const shell=inner=>{app.innerHTML=`<div class="wrap narrow"><div class="crumb"><a href="#home">지원 홈</a> › 대리점 로그인</div><form class="card" id="lf" novalidate>${inner}<div class="err" id="lerr" role="alert"></div></form></div>`};
@@ -1182,13 +1182,15 @@ function route(){
   else if(h==="privacy"){privacyPage()}
   else if(h.startsWith("photo-")){photoPage(h.slice(6))}
   else if(h==="logout"){setMe("",null);resetForm();location.replace("#home");return}
-  else if(h==="login"||h.startsWith("login-")){nav="login";login(h.startsWith("login-")?h.slice(6):"apply")}
+  else if(h==="login"||h.startsWith("login-")){nav="login";login(h.startsWith("login-")?h.slice(6):"home")}
   else if(!ME&&(h==="apply"||h.startsWith("apply-")||h==="track"||h.startsWith("track-")||h==="staff"||h.startsWith("more-"))){location.replace("#login-"+h);return}
   else if(h==="staff"){nav="staff";staffPage()}
   else if(h.startsWith("more-")&&/^\d{6}-\d{2,3}$/.test(decodeURIComponent(h.slice(5)))){nav="track";morePage(decodeURIComponent(h.slice(5)))}
   else if(h==="apply"||h.startsWith("apply-")){nav="apply";if(route.last&&!route.last.startsWith("apply"))resetForm();apply(h.startsWith("apply-")?h.slice(6):undefined)}
   else if(h==="track"||h.startsWith("track-")){nav="track";track(h.startsWith("track-")?decodeURIComponent(h.slice(6)):"")}
   else home();
+  /* 상단 「로그인」은 지금 보던 화면으로 돌아오게 (예전엔 늘 브랜드 없는 접수 화면으로 갔음) */
+  if(!ME){const a=document.getElementById("acct");if(a)a.href="#login"+(/^(login|logout|home)/.test(h)?"":"-"+h)}
   document.querySelectorAll("[data-nav]").forEach(a=>{if(a.dataset.nav===nav)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(route.last!==h)scrollTo(0,0);
   route.last=h;
@@ -1204,7 +1206,7 @@ try{const u=new URL(location.href),ph=(u.searchParams.get("photo")||"").trim().t
 /* 알림톡 [진행 조회] 버튼: ?track=접수번호 → 그 건의 진행 조회 */
 try{const u=new URL(location.href),tr=(u.searchParams.get("track")||"").trim();
   if(tr){u.searchParams.delete("track");history.replaceState(null,"",u.pathname+u.search+(/^\d{6}-\d{2,3}$/.test(tr)?"#track-"+tr:u.hash))}}catch(e){}
-if(HID&&!ME&&!location.hash)location.replace("#login-apply");
+if(HID&&!ME&&!location.hash)location.replace("#login");
 loadData().then(route);
 </script>
 </body>
