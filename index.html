@@ -727,7 +727,7 @@ function apply(bid){
     html=`<h2>접수 구분</h2><p class="sub">접수 구분과 브랜드를 골라 주세요.</p>
       <div class="field"><span class="lbl">접수 대리점</span><div class="note" style="margin:0"><b>${esc(F.dealerName)}</b> <span class="hint">· 로그인한 매장으로 접수돼요</span></div></div>
       <div class="field"><span class="lbl">접수 구분<span class="req">*</span></span><div class="choice">
-        ${opt("kind","as","일반 A/S","수리·점검·유상 정비")}${opt("kind","warranty","워런티","제품 결함 보증 신청")}</div>
+        ${opt("kind","as","일반 A/S","수리·점검·유상 정비")}${opt("kind","warranty","워런티","제품 결함 보증 신청")}${opt("kind","maker","제조사 문의","제조사 확인이 필요한 단순 문의")}</div>
         <span class="hint">${tx("kindHint")}</span></div>
       <div class="field"><span class="lbl">브랜드<span class="req">*</span></span><div class="choice">
         ${F.who==="consumer"?opt("brand","tacx","Tacx","스마트 트레이너"):(F.fromBrand&&F.brand)?opt("brand",F.brand,F.brand==="tacx"?"Tacx":b.name,F.brand==="tacx"?"스마트 트레이너":b.kind):BRANDS.filter(x=>x.id!=="garmin").map(x=>opt("brand",x.id,x.name,x.kind)).join("")+opt("brand","tacx","Tacx","스마트 트레이너")}</div>
@@ -744,9 +744,9 @@ function apply(bid){
         ${b&&b.img?`<details><summary class="hint" style="cursor:pointer">시리얼 번호는 어디에 있나요?</summary><div class="serialimg" style="margin-top:8px"><img src="img/serial-${b.id}.jpg" alt="${esc(b.name)} 시리얼 위치"></div></details>`:""}</div>
       <div class="field"><label for="f-model">모델명${F.product||F.serialByPhoto?"":'<span class="req">*</span>'}</label><input id="f-model" type="text" value="${esc(F.model)}" placeholder="예: Synapse Carbon 3, P40, SES 4.5"><span class="hint">${tx("modelHint")}</span></div>
       <div class="field"><label for="f-buy">구매일${F.kind==="warranty"?'<span class="req">*</span>':""}</label><input id="f-buy" type="date" value="${esc(F.buy)}" max="${new Date().toISOString().slice(0,10)}">${b&&b.catalog&&b.catalog.length?`<span class="hint">연식(모델 연도)이 헷갈리면 ${b.catalog.map(d=>`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.t)}</a>`).join(" · ")}에서 확인해 보세요.</span>`:""}</div>
-      <div class="field"><span class="lbl">어떤 문제인가요?<span class="req">*</span></span><div class="chips" style="margin:0">${cats.map(c=>`<button type="button" class="chip" data-cat="${c.id}" aria-pressed="${F.cat===c.id}">${c.name}</button>`).join("")}</div>
+      <div class="field"${F.kind==="maker"?' style="display:none"':""}><span class="lbl">어떤 문제인가요?<span class="req">*</span></span><div class="chips" style="margin:0">${cats.map(c=>`<button type="button" class="chip" data-cat="${c.id}" aria-pressed="${F.cat===c.id}">${c.name}</button>`).join("")}</div>
         ${tips.length?`<div class="tips"><h4>접수 전에 확인해 보세요</h4><ul>${tips.map(t=>`<li><b>${esc(t.q)}</b><br>${esc(t.a.split("\n")[0])}</li>`).join("")}</ul></div>`:""}</div>
-      <div class="field"><label for="f-sym">증상 설명<span class="req">*</span></label><textarea id="f-sym" maxlength="2000" placeholder="${tx("symptomPlaceholder")}">${esc(F.symptom)}</textarea></div>`;
+      <div class="field"><label for="f-sym">${F.kind==="maker"?"문의 내용":"증상 설명"}<span class="req">*</span></label><textarea id="f-sym" maxlength="2000" placeholder="${F.kind==="maker"?"제조사에 확인하고 싶은 내용을 적어 주세요. 예: 호환 부품, 사양, 부품 수급 여부":tx("symptomPlaceholder")}">${esc(F.symptom)}</textarea></div>`;
   }else if(step===2){
     const need=needPhotos();
     const slot=(k,t)=>{const p=F.photos[k];const nd=need.includes(k);return `<label class="drop ${p?"has":""}" data-slot="${k}"><input type="file" accept="image/*" data-photo="${k}">${p?`<img src="data:image/jpeg;base64,${p}" alt="">`:""}<b>${t}${nd?'<span class="req">*</span>':""}</b><span class="x">${p?"바꾸기":"눌러서 올리기"}</span></label>`};
@@ -777,9 +777,9 @@ function apply(bid){
     const row=(k,v)=>`<dt>${k}</dt><dd>${v?esc(v):"<span class='hint'>없음</span>"}</dd>`;
     const tsBox="";
     html=`<h2>접수 내용 확인</h2><p class="sub">맞는지 확인하고 접수해 주세요.</p>
-      <dl class="review">${row("접수처",{consumer:"소비자",dealer:"대리점",hq:"본사 직영"}[F.who])}${row("구분",F.kind==="warranty"?"워런티":"일반 A/S")}
+      <dl class="review">${row("접수처",{consumer:"소비자",dealer:"대리점",hq:"본사 직영"}[F.who])}${row("구분",{warranty:"워런티",maker:"제조사 문의"}[F.kind]||"일반 A/S")}
       ${row("브랜드",b?b.name:"Tacx")}${row("모델",F.model||F.product)}<dt>시리얼 번호</dt><dd class="mono">${F.serial?esc(F.serial):F.serialByPhoto?"<span class='hint'>사진으로 확인</span>":"<span class='hint'>없음</span>"}</dd>${row("구매일",F.buy)}
-      ${row("문제 분류",(CATS.find(c=>c.id===F.cat)||{}).name)}${row("증상",F.symptom)}${row("사진",ph?ph+"장":"")}
+      ${F.kind==="maker"?"":row("문제 분류",(CATS.find(c=>c.id===F.cat)||{}).name)}${row(F.kind==="maker"?"문의 내용":"증상",F.symptom)}${row("사진",ph?ph+"장":"")}
       ${F.who==="dealer"?row("대리점",F.dealerName+(F.staff?" ("+F.staff+")":"")):""}${row(F.who==="consumer"?"성함":"소비자 성함",F.who==="consumer"?F.name:F.cname)}${row("연락처",F.phone)}${row("이메일",F.email)}</dl>${tsBox}`;
   }
   app.innerHTML=`<div class="wrap narrow">
@@ -809,7 +809,7 @@ function check(){
     if(w&&!F.serial&&!F.serialByPhoto)return"워런티 접수는 시리얼 번호가 필요해요. 못 찾겠으면 「번호를 못 찾겠어요」를 눌러 사진으로 올려 주세요.";
     if(F.serial&&!/^[A-Za-z0-9\-\/ ]{3,40}$/.test(F.serial))return"시리얼 번호는 영문과 숫자로만 적어 주세요.";
     if(!F.model&&!F.product&&!F.serialByPhoto)return"모델명을 적어 주세요.";
-    if(w&&!F.buy)return"워런티 접수는 구매일이 필요해요.";if(!F.cat)return"문제 분류를 골라 주세요.";if(F.symptom.length<5)return"증상을 조금 더 자세히 적어 주세요."}
+    if(w&&!F.buy)return"워런티 접수는 구매일이 필요해요.";if(!F.cat&&F.kind!=="maker")return"문제 분류를 골라 주세요.";if(F.symptom.length<5)return F.kind==="maker"?"문의 내용을 조금 더 자세히 적어 주세요.":"증상을 조금 더 자세히 적어 주세요."}
   if(step===2){const miss=needPhotos().filter(k=>!F.photos[k]);
     if(miss.length){miss.forEach(k=>{const e=document.querySelector(`[data-slot="${k}"]`);if(e)e.classList.add("need")});
       return w?"워런티 접수는 제품 전체, 시리얼, 문제 부위 사진과 영수증이 모두 필요해요.":""}}
@@ -882,7 +882,7 @@ async function submit(){
   sending=true;const go=$("#go");go.disabled=true;go.textContent="접수하는 중… (5~10초쯤 걸려요)";$("#err").textContent="";
   const brandId=F.brand==="tacx"?"tacx":F.brand;
   const data={k:CONFIG.KEY,hp:F.hp||"",who:F.who,kind:F.kind,brand:brandId,model:F.model||F.product,serial:F.serial,buy:F.buy,
-    cat:(CATS.find(c=>c.id===F.cat)||{}).name||"기타",symptom:F.symptom,name:F.name,dealer:F.dealer,dealer_name:F.dealerName,staff:F.staff,cname:F.cname,
+    cat:F.kind==="maker"?"제조사 문의":(CATS.find(c=>c.id===F.cat)||{}).name||"기타",symptom:F.symptom,name:F.name,dealer:F.dealer,dealer_name:F.dealerName,staff:F.staff,cname:F.cname,
     phone:digits(F.phone),email:F.email,agree:F.agree&&F.agree2?"1":"",agree_abroad:F.agree2?"1":"",nphotos:Object.keys(F.photos).length,product_name:F.product,
     ph_whole:F.photos.whole||"",ph_serial:F.photos.serial||"",ph_issue:F.photos.issue||"",ph_issue2:F.photos.issue2||"",ph_issue3:F.photos.issue3||"",ph_receipt:F.photos.receipt||""};
   if(useGate()){delete data.k;delete data.name;data.tok=TOK()}
